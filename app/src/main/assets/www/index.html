@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="it"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self' 'unsafe-inline';img-src 'self';connect-src 'self' https://api.github.com;manifest-src 'self';worker-src 'self';form-action 'none';base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self' 'unsafe-inline';img-src 'self' blob: data:;connect-src 'self' https://api.github.com;manifest-src 'self';worker-src 'self';form-action 'none';base-uri 'none'">
 <meta name="theme-color" content="#0b5d4b">
 <title>Chef Bry App</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="stylesheet" href="style.css"></head><body>
 <header><div class="wrap"><div class="row"><!-- Lettere tratte da Pinyon Script (Nicole Fally), licenza SIL Open Font License 1.1 -->
@@ -10,7 +10,7 @@
 <div id="upd" hidden><div class="wrap row"><span class="grow">È uscita una nuova versione.</span><a id="updA" href="#">Scarica e installa</a></div></div>
 <main class="wrap">
 <section id="frigo"><div class="row bar"><input id="qf" class="grow" type="search" placeholder="Cerca un ingrediente" aria-label="Cerca un ingrediente"><button class="go" data-a="newItem">Aggiungi</button></div><div id="zone" class="scelte" role="group" aria-label="Zona"></div><div id="fOut"></div></section>
-<section id="ricette" hidden><div class="row bar"><input id="qr" class="grow" type="search" placeholder="Cerca ricetta o ingrediente" aria-label="Cerca ricetta o ingrediente"><button class="go" data-a="newRec">Nuova ricetta</button></div><div id="port" class="scelte" role="group" aria-label="Portata"></div><div id="rOut"></div></section>
+<section id="ricette" hidden><div class="row bar"><input id="qr" class="grow" type="search" placeholder="Cerca ricetta o ingrediente" aria-label="Cerca ricetta o ingrediente"><button id="bFoto" data-a="foto" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.500a2 2 0 0 1 2-2h2.500L9 4h6l1.500 2.500H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM8.500 13a3.500 3.500 0 1 0 7 0 3.500 3.500 0 1 0-7 0"/></svg>Da foto</button><button class="go" data-a="newRec">Nuova ricetta</button></div><div id="port" class="scelte" role="group" aria-label="Portata"></div><div id="rOut"></div></section>
 <section id="menu" hidden><div class="two"><form class="ask" id="ask"><h2>Proponi un menu</h2>
 <div class="row"><label class="grow">Coperti<input id="guests" inputmode="numeric" value="4"></label><label class="grow">Data<input id="mdate" type="date"></label></div>
 <fieldset class="chips" id="courses"><legend>Portate</legend></fieldset>
@@ -30,8 +30,10 @@
 <dialog id="dRec" aria-labelledby="rT"><form class="dl" id="fRec"><h2 id="rT"></h2>
 <label>Nome<input id="rName" required maxlength="100"></label>
 <div class="row"><label class="grow">Portata<select id="rCourse"></select></label><label class="grow">Porzioni<input id="rServ" inputmode="numeric" required></label><label class="grow">Minuti<input id="rTime" inputmode="numeric"></label></div>
-<label>Ingredienti, uno per riga<textarea id="rIng" rows="7" placeholder="320 g riso carnaroli&#10;2 cipolle&#10;sale q.b."></textarea></label><p class="mut" id="rPrev"></p>
+<div id="rGrid"><div id="rFoto" hidden><h3>Confronta con la foto</h3><p class="mut">Le cifre possono essere lette male, per esempio un 30 può diventare 80. Controlla ogni dose.</p><div id="rImg"></div><ul id="rDub" class="hot"></ul></div><div><label>Ingredienti, uno per riga<textarea id="rIng" rows="7" placeholder="320 g riso carnaroli&#10;2 cipolle&#10;sale q.b."></textarea></label><p class="mut" id="rPrev"></p></div></div>
 <label>Preparazione<textarea id="rSteps" rows="7"></textarea></label>
+<details id="rPrep" hidden><summary>Foto della preparazione</summary><div id="rImg2"></div></details>
+<fieldset class="chips" id="rConfF" hidden><label><input type="checkbox" id="rConf">Ho confrontato le dosi con la foto</label></fieldset>
 <fieldset class="chips" id="rAll"><legend>Allergeni presenti</legend></fieldset>
 <fieldset class="chips"><label><input type="checkbox" id="rOk">Allergeni controllati</label></fieldset><p class="mut">Finché non confermi, la ricetta non viene proposta quando c'è un allergene da evitare.</p>
 <p class="hot" id="rErr" role="alert"></p>
@@ -46,7 +48,13 @@
 <p class="hot" id="sErr" role="alert"></p>
 <div class="row foot"><button class="go" id="sGo">Collega</button><button type="button" data-a="close">Chiudi</button><span class="grow"></span><button type="button" class="txt" id="sOff" data-a="unlink">Scollega</button></div>
 <p class="mut" id="ver"></p></form></dialog>
+<dialog id="dFoto" aria-labelledby="fT"><div class="dl"><h2 id="fT">Ricetta da una foto</h2>
+<div class="row"><label class="btn go">Scatta<input id="fScatta" type="file" accept="image/*" capture="environment"></label><label class="btn">Scegli una foto<input id="fScegli" type="file" accept="image/*"></label></div>
+<p class="mut" id="fAiuto"></p>
+<div id="fLav" hidden><div id="fZone" class="scelte" role="group" aria-label="Parte della ricetta"></div><canvas id="fCan" role="img" aria-label="Foto della pagina"></canvas></div>
+<p class="hot" id="fErr" role="alert"></p>
+<div class="row foot"><button class="go" id="fLeggi" data-a="fLeggi" disabled>Leggi la ricetta</button><button data-a="fRuota" id="fRuota" hidden>Ruota</button><button data-a="fVia" id="fVia" hidden>Togli ultimo riquadro</button><span class="grow"></span><button data-a="close">Annulla</button></div></div></dialog>
 <dialog id="dView"><div class="dl" id="vOut"></div></dialog>
 <div id="toast" role="status" hidden></div>
-<script src="build.js"></script><script src="sync.js"></script><script src="app.js"></script>
+<script src="build.js"></script><script src="sync.js"></script><script src="foto.js"></script><script src="app.js"></script>
 </body></html>

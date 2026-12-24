@@ -5,13 +5,19 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.provider.MediaStore;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import androidx.core.content.FileProvider;
+
 import java.io.ByteArrayInputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 
@@ -19,7 +25,11 @@ import java.io.InputStream;
 public class MainActivity extends Activity {
     /** Dominio riservato da Google alle risorse locali: non va mai in rete. */
     private static final String HOST = "appassets.androidplatform.net";
+    private static final int FOTO = 1;
     private WebView web;
+    /** Richiesta di foto in corso e file dove la fotocamera la salva. */
+    private ValueCallback<Uri[]> scelta;
+    private Uri scatto;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -51,7 +61,50 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                return scegliFoto(cb, p.isCaptureEnabled());
+            }
+        });
+        // solo le pagine incluse nell'APK vengono caricate qui: vedi shouldOverrideUrlLoading
+        web.addJavascriptInterface(new Lettore(web), "Lettore");
         web.loadUrl("https://" + HOST + "/index.html");
+    }
+
+    /** Apre l'app Fotocamera (nessun permesso richiesto) oppure la galleria. */
+    private boolean scegliFoto(ValueCallback<Uri[]> cb, boolean fotocamera) {
+        if (scelta != null) scelta.onReceiveValue(null);
+        scelta = cb;
+        scatto = null;
+        Intent i;
+        if (fotocamera) {
+            File dir = new File(getCacheDir(), "foto");
+            dir.mkdirs();
+            File[] vecchie = dir.listFiles();
+            if (vecchie != null) for (File f : vecchie) f.delete();
+            scatto = FileProvider.getUriForFile(this, "it.chefbry.foto", new File(dir, System.currentTimeMillis() + ".jpg"));
+            i = new Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, scatto)
+                    .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        } else {
+            i = new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
+        }
+        try {
+            startActivityForResult(i, FOTO);
+            return true;
+        } catch (ActivityNotFoundException e) {
+            scelta = null;
+            return false;
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int req, int esito, Intent dati) {
+        super.onActivityResult(req, esito, dati);
+        if (req != FOTO || scelta == null) return;
+        Uri u = esito != RESULT_OK ? null : scatto != null ? scatto : dati != null ? dati.getData() : null;
+        scelta.onReceiveValue(u == null ? null : new Uri[]{u});
+        scelta = null;
     }
 
     private WebResourceResponse asset(String path) {

@@ -47,11 +47,11 @@ let tt;function toast(m,undo){clearTimeout(tt);const t=$('toast');t.textContent=
 
 /* ingredienti e scorte */
 function parse(line){let s=line.trim().replace(/^[-•*]\s*/,'');if(!s)return null;
-  const N='(\\d+/\\d+|\\d+(?:[.,]\\d+)?)',U='(kg|gr|g|ml|cl|lt|l|pz)',fix=u=>({gr:'g',lt:'l'})[u=(u||'pz').toLowerCase()]||u;
+  const N='(\\d+/\\d+|\\d+(?:[.,]\\d+)?)',U='(kg|hg|etti|etto|gr|g|ml|cl|dl|lt|l|pz)',fix=u=>({gr:'g',lt:'l'})[u=(u||'pz').toLowerCase()]||u,cv=(name,qty,u)=>/^(hg|etti|etto)$/.test(u)?{name,qty:r3(qty*100),unit:'g'}:u==='dl'?{name,qty:r3(qty*100),unit:'ml'}:{name,qty,unit:u};
   let m=s.match(new RegExp('^'+N+'\\s*(?:'+U+'\\b\\.?)?\\s*(?:di\\s+|d[\'’])?(.+)$','i'));
-  if(m)return{name:m[3].trim(),qty:num(m[1]),unit:fix(m[2])};
+  if(m)return cv(m[3].trim(),num(m[1]),fix(m[2]));
   m=s.match(new RegExp('^(.+?)[\\s,:]+'+N+'\\s*'+U+'?\\.?$','i'));
-  if(m)return{name:m[1].trim(),qty:num(m[2]),unit:fix(m[3])};
+  if(m)return cv(m[1].trim(),num(m[2]),fix(m[3]));
   return{name:s.replace(/[\s,]*(q\.?\s?b\.?)$/i,'').trim()||s,qty:0,unit:''}}
 const lines=t=>t.split('\n').map(parse).filter(Boolean);
 const ingTxt=i=>i.qty?(i.unit==='pz'?nf(i.qty)+' '+i.name:String(r3(i.qty)).replace('.',',')+' '+i.unit+' '+i.name):i.name+' q.b.';
@@ -118,7 +118,7 @@ function openItem(i,pre){edit=i||null;const v=i?D.items.get(i):{name:'',qty:'',u
   $('iT').textContent=i?'Modifica ingrediente':pre?'Metti via la spesa':'Nuovo ingrediente';const s=n=>n?String(n).replace('.',','):n===0?'0':'';
   $('iName').value=v.name;$('iQty').value=s(v.qty);$('iUnit').value=v.unit||'pz';$('iZone').value=v.zone;$('iExp').value=v.exp||'';$('iMin').value=v.min?s(v.min):'';$('iErr').textContent='';$('iDel').hidden=!i;$('dItem').showModal()}
 function openRec(i){edit=i||null;const v=i?D.recipes.get(i):{name:'',course:port||'Primo',serv:4,time:'',ing:[],steps:'',all:[],ok:false};
-  $('rT').textContent=i?'Modifica ricetta':'Nuova ricetta';$('rName').value=v.name;$('rCourse').value=portata(v);$('rServ').value=v.serv;$('rTime').value=v.time||'';$('rIng').value=(v.ing||[]).map(ingTxt).join('\n');$('rSteps').value=v.steps||'';for(const e of $('rAll').querySelectorAll('input'))e.checked=(v.all||[]).includes(e.value);$('rOk').checked=!!v.ok;$('rErr').textContent='';$('rDel').hidden=!i;prev();$('dRec').showModal()}
+  $('rT').textContent=i?'Modifica ricetta':'Nuova ricetta';$('rName').value=v.name;$('rCourse').value=portata(v);$('rServ').value=v.serv;$('rTime').value=v.time||'';$('rIng').value=(v.ing||[]).map(ingTxt).join('\n');$('rSteps').value=v.steps||'';for(const e of $('rAll').querySelectorAll('input'))e.checked=(v.all||[]).includes(e.value);$('rOk').checked=!!v.ok;$('rErr').textContent='';$('rDel').hidden=!i;for(const x of['rFoto','rPrep','rConfF'])$(x).hidden=true;$('dRec').classList.remove('larga');$('rImg').replaceChildren();$('rImg2').replaceChildren();$('rConf').checked=false;prev();$('dRec').showModal()}
 function prev(){const l=lines($('rIng').value);$('rPrev').textContent=l.length?'Letto così: '+l.map(i=>i.name+' '+(i.qty?nf(i.qty)+' '+i.unit:'q.b.')).join(' · '):'Scrivi dose, unità e nome. Senza dose vale come q.b.'}
 $('rIng').oninput=prev;
 $('fItem').onsubmit=e=>{e.preventDefault();const q=num($('iQty').value),m=$('iMin').value.trim()?num($('iMin').value):0,n=$('iName').value.trim();
@@ -127,13 +127,54 @@ $('fItem').onsubmit=e=>{e.preventDefault();const q=num($('iQty').value),m=$('iMi
   const ops=[['items',edit||id(),v]];if(fromShop)ops.push(['shop',fromShop,null]);$('dItem').close();apply(ops,n+' salvato')};
 $('fRec').onsubmit=e=>{e.preventDefault();const s=Math.round(num($('rServ').value)),n=$('rName').value.trim(),t=$('rTime').value.trim()?Math.round(num($('rTime').value)):0,ing=lines($('rIng').value);
   if(!n||!(s>0)||!(t>=0)||!ing.length){$('rErr').textContent=!ing.length?'Aggiungi almeno un ingrediente.':'Controlla nome, porzioni e minuti.';return}
+  if(!$('rConfF').hidden&&!$('rConf').checked){$('rErr').textContent='Confronta le dosi con la foto e spunta la casella.';return}
   $('dRec').close();apply([['recipes',edit||id(),{name:n,course:$('rCourse').value,serv:s,time:t,ing,steps:$('rSteps').value.trim(),all:picked('rAll'),ok:$('rOk').checked}]],n+' salvata')};
-for(const d of document.querySelectorAll('dialog'))d.addEventListener('close',()=>{if(d.id==='dItem')fromShop=null;if(d.id==='dView')view=null});
+for(const d of document.querySelectorAll('dialog'))d.addEventListener('close',()=>{if(d.id==='dItem')fromShop=null;if(d.id==='dView')view=null;if(d.id==='dFoto')fotoFine()});
 $('ask').onsubmit=e=>{e.preventDefault();propose()};
 $('addShop').onsubmit=e=>{e.preventDefault();const p=parse($('shopTxt').value);if(!p)return;$('shopTxt').value='';apply([['shop',id(),p]])};
 for(const i of['qf','qr'])$(i).oninput=render;
 
+/* ricetta da foto: lo chef segna i riquadri, il tablet legge il testo (ponte Android window.Lettore) */
+const PARTI=[['ing','Ingredienti','#c8f250'],['prep','Preparazione','#8fd3ff'],['nome','Nome','#ffc56b']];
+let fSrc=null,fRid=null,fParte='ing',fBox=[],fPezzi=[],fGiu=null,fGiro=0;const attesa=new Map;
+function fotoFine(){fSrc=fRid=fGiu=null;fBox=[];fPezzi=[];fGiro++;for(const a of attesa.values())a(null);attesa.clear()}
+window.fotoLetta=(n,r)=>{attesa.get(n)?.(r);attesa.delete(n)};
+const legge=can=>new Promise(f=>{const n=++fGiro+'-'+Math.random().toString(36).slice(2,8);attesa.set(n,f);setTimeout(()=>fotoLetta(n,null),40000);window.Lettore.leggi(n,can.toDataURL('image/jpeg',.92).split(',')[1])});
+function tela(w,h){const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c}
+function fotoVista(){const m=Math.min(1,1400/Math.max(fSrc.width,fSrc.height));fRid=tela(fSrc.width*m,fSrc.height*m);fRid.getContext('2d').drawImage(fSrc,0,0,fRid.width,fRid.height);const c=$('fCan');c.width=fRid.width;c.height=fRid.height;fotoDisegna()}
+function fotoDisegna(){const c=$('fCan'),x=c.getContext('2d');x.drawImage(fRid,0,0);const l=fGiu?[...fBox,fGiu]:fBox,s=c.width/900+1;
+  for(const b of l){const p=PARTI.find(p=>p[0]===b.p);x.fillStyle=p[2]+'44';x.strokeStyle='#10241d';x.lineWidth=5*s;const r=[b.x*c.width,b.y*c.height,b.w*c.width,b.h*c.height];x.fillRect(...r);x.strokeRect(...r);x.strokeStyle=p[2];x.lineWidth=2.5*s;x.strokeRect(...r);
+    x.font='600 '+16*s+'px system-ui';const w=x.measureText(p[1]).width+14*s;const ty=Math.max(0,r[1]-24*s);x.fillStyle='#10241d';x.fillRect(r[0],ty,w,24*s);x.fillStyle=p[2];x.fillText(p[1],r[0]+7*s,ty+18*s)}
+  fotoStato()}
+function fotoStato(){const n=p=>[...fBox,...fPezzi].filter(b=>b.p===p).length;
+  $('fZone').innerHTML=PARTI.map(p=>`<button data-a="fParte" data-id="${p[0]}" aria-pressed="${p[0]===fParte}"><b>${p[1]}</b> <span>${n(p[0])||''}</span></button>`).join('');
+  $('fLav').hidden=!fSrc;$('fRuota').hidden=!fSrc;$('fVia').hidden=!fBox.length;$('fLeggi').disabled=!(fBox.length+fPezzi.length);
+  $('fAiuto').textContent=!fSrc?'Tieni il libro ben aperto e il tablet parallelo alla pagina, con luce uniforme. La foto viene letta sul tablet e non viene salvata.':'Scegli una parte e trascina il dito sulla foto per racchiuderla in un riquadro. Se la ricetta continua, scatta un\'altra pagina: i riquadri già fatti restano.'}
+const ritaglia=b=>{const w=b.w*fSrc.width,h=b.h*fSrc.height,m=Math.min(2,Math.max(1,900/w),2600/Math.max(w,h)),c=tela(w*m,h*m);c.getContext('2d').drawImage(fSrc,b.x*fSrc.width,b.y*fSrc.height,w,h,0,0,c.width,c.height);return{p:b.p,c}};
+async function fotoApri(e){const f=e.target.files[0];e.target.value='';if(!f)return;$('fErr').textContent='';const u=URL.createObjectURL(f),im=new Image;
+  try{im.src=u;await im.decode();if(!$('dFoto').open)return;if(fSrc)fPezzi.push(...fBox.map(ritaglia));fBox=[];const m=Math.min(1,3600/Math.max(im.naturalWidth,im.naturalHeight));fSrc=tela(im.naturalWidth*m,im.naturalHeight*m);fSrc.getContext('2d').drawImage(im,0,0,fSrc.width,fSrc.height);$('fLav').hidden=false;fotoVista()}
+  catch{$('fErr').textContent='Non riesco ad aprire questa foto.'}finally{URL.revokeObjectURL(u)}}
+$('fScatta').onchange=$('fScegli').onchange=fotoApri;
+{const c=$('fCan'),pt=e=>{const r=c.getBoundingClientRect();return[Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))]};let o=null;
+ c.onpointerdown=e=>{if(!e.isPrimary)return;o=pt(e);c.setPointerCapture(e.pointerId)};
+ c.onpointermove=e=>{if(!o||!e.isPrimary)return;const[x,y]=pt(e);fGiu={p:fParte,x:Math.min(o[0],x),y:Math.min(o[1],y),w:Math.abs(x-o[0]),h:Math.abs(y-o[1])};fotoDisegna()};
+ c.onpointerup=()=>{o=null;if(fGiu&&fGiu.w>.03&&fGiu.h>.01){fBox.push(fGiu);const i=PARTI.findIndex(p=>p[0]===fParte),n=PARTI.slice(i+1).find(p=>![...fBox,...fPezzi].some(b=>b.p===p[0]));if(n)fParte=n[0]}fGiu=null;if(fRid)fotoDisegna()};
+ c.onpointercancel=()=>{o=fGiu=null;if(fRid)fotoDisegna()}}
+async function fotoLeggi(){const b=$('fLeggi'),pz=[...fPezzi,...fBox.map(ritaglia)],g={ing:[],prep:[],nome:[]};b.disabled=true;b.textContent='Leggo…';$('fErr').textContent='';let male=false;
+  for(const p of pz){const r=await legge(p.c);if(!$('dFoto').open){b.textContent='Leggi la ricetta';return}let l=null;try{l=JSON.parse(r)}catch{}if(!Array.isArray(l)){male=true;break}g[p.p].push(l)}
+  b.textContent='Leggi la ricetta';b.disabled=false;
+  if(male||!Object.values(g).flat(2).length){$('fErr').textContent=male?'La lettura non è riuscita. Riprova.':'Non ho trovato testo nei riquadri. Prova a ruotare la foto o a scattarla più da vicino.';return}
+  const F=Foto2Ricetta,ing=g.ing.flatMap(F.ingredienti),prep=g.prep.map(F.preparazione).filter(Boolean).join('\n'),tutto=Object.values(g).flat(2).map(r=>r.t).join(' ');
+  $('dFoto').close();openRec();$('rT').textContent='Ricetta da foto';$('rName').value=g.nome.map(F.nome).join(' ').slice(0,100);$('rServ').value=F.porzioni(tutto)||'';$('rIng').value=ing.map(ingTxt).join('\n');$('rSteps').value=prep;prev();
+  const img=(k,d)=>$(d).replaceChildren(...pz.filter(p=>p.p===k).map(p=>{p.c.setAttribute('role','img');p.c.setAttribute('aria-label','Ritaglio della foto');return p.c}));img('ing','rImg');img('prep','rImg2');
+  const kp=' '+key(prep)+' ',ki=ing.map(i=>key(i.name)).join(' | '),fuori=[...new Set(arr('items').map(i=>i.name))].filter(n=>{const k=key(n);return k.length>3&&kp.includes(' '+k+' ')&&!ki.includes(k)});
+  const dub=[...ing.filter(i=>i.dub).map(i=>'«'+i.orig+'» → '+(i.qty?nf(i.qty)+' '+i.unit+' ':'')+i.name+(i.qty?'':' q.b.')),...(fuori.length?['Nella preparazione compare anche: '+fuori.join(', ')]:[]),...($('rServ').value?[]:['Porzioni non trovate: scrivile tu'])];
+  $('rDub').replaceChildren(...dub.map(t=>{const l=document.createElement('li');l.textContent=t;return l}));
+  $('rFoto').hidden=$('rConfF').hidden=false;$('dRec').classList.add('larga');$('rPrep').hidden=!g.prep.length;$('dRec').scrollTop=0}
+if(window.Lettore)$('bFoto').hidden=false;
 const ACT={
+ foto:()=>{fParte='ing';fotoFine();fotoStato();$('fErr').textContent='';$('dFoto').showModal()},fParte:p=>{fParte=p;fotoStato()},fVia:()=>{fBox.pop();fotoDisegna()},fLeggi:()=>fotoLeggi(),
+ fRuota:()=>{const c=tela(fSrc.height,fSrc.width),x=c.getContext('2d');x.translate(c.width,0);x.rotate(Math.PI/2);x.drawImage(fSrc,0,0);fSrc=c;fBox=[];fotoVista()},
  port:c=>{port=c;try{localStorage.chefPortata=c}catch{}render();document.querySelector('#port [aria-pressed=true]').focus()},
  zona:z=>{zona=z;try{localStorage.chefZona=z}catch{}render();document.querySelector('#zone [aria-pressed=true]').focus()},
  newItem:()=>openItem(),editItem:openItem,newRec:()=>openRec(),editRec:i=>{$('dView').close();openRec(i)},close:(i,b)=>b.closest('dialog').close(),

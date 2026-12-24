@@ -7,10 +7,19 @@ android {
         minSdk 26
         targetSdk 34
         versionCode((System.getenv('BUILD_N') ?: '1') as Integer)
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         versionName "1.${System.getenv('BUILD_N') ?: '0'}"
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+}
+dependencies {
+    implementation 'androidx.core:core:1.13.1'
+    // lettura del testo sul dispositivo, modello incluso nell'app
+    implementation 'com.google.mlkit:text-recognition:16.0.1'
+    androidTestImplementation 'junit:junit:4.13.2'
+    androidTestImplementation 'androidx.test:runner:1.6.2'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
 }
