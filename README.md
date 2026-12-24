@@ -46,5 +46,8 @@ Alla scadenza del token l'app avvisa e continua a salvare sul dispositivo.
 ## Come funziona la sincronizzazione
 L'app invia le modifiche dopo pochi secondi e controlla le novità ogni minuto mentre è aperta. Se due dispositivi cambiano la stessa scheda, vince la modifica più recente: due scarichi dello stesso ingrediente fatti offline non si sommano. Il file `app-chef.json` conserva nello storico dei commit ogni versione dei dati.
 
+## Ricette da foto
+Sul tablet, **Ricette > Da foto**: si scatta la pagina, si racchiudono in un riquadro ingredienti, preparazione e nome, poi si controlla e si salva. Il testo viene letto sul tablet con ML Kit di Google, senza internet; la foto non viene inviata né salvata. ML Kit può mandare a Google statistiche tecniche d'uso, non le immagini.
+
 ## Per chi sviluppa
-L'interfaccia è in `app/src/main/assets/www`, usata sia dall'APK sia dal PC. Il progetto si apre con Android Studio. Prove della sincronizzazione: `node test/sync.test.js`.
+L'interfaccia è in `app/src/main/assets/www`, usata sia dall'APK sia dal PC. Il progetto si apre con Android Studio. Prove della sincronizzazione: `node test/sync.test.js`. Prove della lettura foto: `node test/foto.test.js`. La prova su emulatore Android parte da sola quando cambia il codice Java.
