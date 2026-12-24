@@ -79,15 +79,17 @@ dialog::backdrop{background:#10241db3}
 #sBtn{min-height:44px;background:#ffffff22;color:#fff}
 #upd{background:var(--lem);color:#10241d;padding:10px 0;font-weight:600}#upd a{color:inherit;display:inline-flex;align-items:center;min-height:44px}
 .dl ol{margin:0;padding-left:22px}
-#zone{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:22px}
-#zone button{min-height:56px;padding:8px 6px;font-size:17px}
-#zone span{font-weight:500;opacity:.75}
-#zone [aria-pressed=true]{background:var(--field);color:#fff}
-@media(max-width:600px){#zone{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.scelte{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:22px}
+.scelte button{min-height:56px;padding:8px 6px;font-size:17px}
+.scelte span{font-weight:500;opacity:.75}
+.scelte [aria-pressed=true]{background:var(--field);color:#fff}
+@media(max-width:600px){.scelte{grid-template-columns:repeat(2,minmax(0,1fr))}}
 h1 svg{display:block;height:62px;max-width:100%}
 .dl h3{font-size:20px;margin-top:8px}
 @media(max-width:600px){h1{flex-basis:100%!important}h1 svg{height:54px}}
 .ico{width:26px;height:26px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-nav button,#zone button{display:flex;align-items:center;justify-content:center;gap:9px}
-#zone b{font-weight:600}
-@media(max-width:600px){nav button{flex-direction:column;gap:2px;font-size:15px}#zone button{gap:7px;font-size:16px}#zone .ico{width:22px;height:22px}}
+nav button,.scelte button{display:flex;align-items:center;justify-content:center;gap:9px}
+.scelte b{font-weight:600}
+@media(max-width:600px){nav button{flex-direction:column;gap:2px;font-size:15px}.scelte button{gap:7px;font-size:16px}.scelte .ico{width:22px;height:22px}}
+#port button{min-height:52px}
+@media(max-width:600px){#port{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#port button{flex-direction:column;gap:1px;font-size:13px;padding:8px 2px}#port span{font-size:13px}}
