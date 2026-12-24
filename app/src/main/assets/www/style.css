@@ -79,3 +79,8 @@ dialog::backdrop{background:#2b0a15b3}
 #sBtn{min-height:44px;background:#ffffff22;color:#fff}
 #upd{background:var(--lem);color:#2b0a15;padding:10px 0;font-weight:600}#upd a{color:inherit;display:inline-flex;align-items:center;min-height:44px}
 .dl ol{margin:0;padding-left:22px}
+#zone{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:22px}
+#zone button{min-height:56px;padding:8px 6px;font-size:17px}
+#zone span{font-weight:500;opacity:.75}
+#zone [aria-pressed=true]{background:var(--field);color:#fff}
+@media(max-width:600px){#zone{grid-template-columns:repeat(2,minmax(0,1fr))}}

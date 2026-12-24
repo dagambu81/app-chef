@@ -5,10 +5,10 @@
 <meta name="theme-color" content="#7a1230">
 <title>Chef Bry App</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="stylesheet" href="style.css"></head><body>
 <header><div class="wrap"><div class="row"><h1 class="grow">Chef Bry App</h1><span id="state" role="status"></span><button id="sBtn" data-a="sync">Sincronizza</button></div>
-<nav aria-label="Sezioni"><button data-tab="frigo">Frigo</button><button data-tab="ricette">Ricette</button><button data-tab="menu">Menu</button><button data-tab="spesa">Spesa</button></nav></div></header>
+<nav aria-label="Sezioni"><button data-tab="frigo">Scorte</button><button data-tab="ricette">Ricette</button><button data-tab="menu">Menu</button><button data-tab="spesa">Spesa</button></nav></div></header>
 <div id="upd" hidden><div class="wrap row"><span class="grow">È uscita una nuova versione.</span><a id="updA" href="#">Scarica e installa</a></div></div>
 <main class="wrap">
-<section id="frigo"><div class="row bar"><input id="qf" class="grow" type="search" placeholder="Cerca un ingrediente" aria-label="Cerca un ingrediente"><select id="zf" style="width:auto" aria-label="Zona"><option value="">Tutte le zone</option><option>Frigo</option><option>Congelatore</option><option>Dispensa</option></select><button class="go" data-a="newItem">Aggiungi</button></div><div id="fOut"></div></section>
+<section id="frigo"><div class="row bar"><input id="qf" class="grow" type="search" placeholder="Cerca un ingrediente" aria-label="Cerca un ingrediente"><button class="go" data-a="newItem">Aggiungi</button></div><div id="zone" role="group" aria-label="Zona"></div><div id="fOut"></div></section>
 <section id="ricette" hidden><div class="row bar"><input id="qr" class="grow" type="search" placeholder="Cerca ricetta o ingrediente" aria-label="Cerca ricetta o ingrediente"><select id="cr" style="width:auto" aria-label="Portata"></select><button class="go" data-a="newRec">Nuova ricetta</button></div><div id="rOut"></div></section>
 <section id="menu" hidden><div class="two"><form class="ask" id="ask"><h2>Proponi un menu</h2>
 <div class="row"><label class="grow">Coperti<input id="guests" inputmode="numeric" value="4"></label><label class="grow">Data<input id="mdate" type="date"></label></div>

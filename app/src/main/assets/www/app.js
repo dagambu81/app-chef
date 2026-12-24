@@ -3,6 +3,7 @@ const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=
 const COURSES=['Antipasto','Primo','Secondo','Contorno','Dolce'],ALL=['Glutine','Crostacei','Uova','Pesce','Arachidi','Soia','Latte','Frutta a guscio','Sedano','Senape','Sesamo','Solfiti','Lupini','Molluschi'];
 const D={items:new Map,recipes:new Map,menus:new Map,shop:new Map};
 const BASE={g:['g',1],kg:['g',1000],ml:['ml',1],cl:['ml',10],l:['ml',1000],pz:['pz',1]};
+const ZONE=['Frigo','Congelatore','Dispensa'];let zona='';try{if(ZONE.includes(localStorage.chefZona))zona=localStorage.chefZona}catch{}
 let S=vuoto(),CFG=null,dirty=false,busy=false,last=0,err='',tab='frigo',edit=null,fromShop=null,prop=null,view=null;
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const plus=n=>{const d=new Date;d.setDate(d.getDate()+n);return ymd(d)};
@@ -73,13 +74,14 @@ function render(){for(const b of document.querySelectorAll('nav button')){b.data
   ({frigo:rFrigo,ricette:rRec,menu:rMenu,spesa:rShop})[tab]()}
 const none=()=>!D.items.size&&!D.recipes.size&&!D.menus.size&&!D.shop.size;
 const demoOn=()=>COLS.some(c=>arr(c).some(x=>x.demo));
-function rFrigo(){const q=key($('qf').value),z=$('zf').value;
-  if(!D.items.size){$('fOut').innerHTML=`<div class="empty"><h2>Il frigo è vuoto</h2><p>Aggiungi il primo ingrediente con quantità e scadenza.${none()?' Per provare subito l\'app puoi caricare degli esempi e toglierli quando vuoi.':''}</p><div class="row"><button class="go" data-a="newItem">Aggiungi ingrediente</button>${none()?'<button data-a="demo" style="background:var(--bg)">Carica esempi</button>':''}</div></div>`;return}
+function rFrigo(){const q=key($('qf').value),z=zona,quanti=x=>arr('items').filter(i=>!x||i.zone===x).length;
+  $('zone').innerHTML=['',...ZONE].map(x=>`<button data-a="zona" data-id="${x}" aria-pressed="${x===z}">${x||'Tutte'} <span>${quanti(x)}</span></button>`).join('');
+  if(!D.items.size){$('fOut').innerHTML=`<div class="empty"><h2>Nessuna scorta</h2><p>Aggiungi il primo ingrediente con quantità e scadenza.${none()?' Per provare subito l\'app puoi caricare degli esempi e toglierli quando vuoi.':''}</p><div class="row"><button class="go" data-a="newItem">Aggiungi ingrediente</button>${none()?'<button data-a="demo" style="background:var(--bg)">Carica esempi</button>':''}</div></div>`;return}
   const l=arr('items').filter(i=>(!z||i.zone===z)&&(!q||key(i.name).includes(q))).sort((a,b)=>(a.exp||'9')<(b.exp||'9')?-1:(a.exp||'9')>(b.exp||'9')?1:a.name.localeCompare(b.name));
   const S=[['Scaduti',i=>expired(i)],['Da usare subito',i=>!expired(i)&&days(i.exp)<=3],['Entro una settimana',i=>days(i.exp)>3&&days(i.exp)<=7],['Con calma',i=>days(i.exp)>7]];
-  $('fOut').innerHTML=(demoOn()?'<p class="row mut" style="margin-bottom:14px">Ci sono dati di esempio. <button class="txt" data-a="undemo">Togli gli esempi</button></p>':'')+(S.map(([t,f])=>{const g=l.filter(f);return g.length?`<div class="shelf"><h2>${t}</h2><div class="grid">${g.map(i=>`<div class="it"><button class="nm" data-a="editItem" data-id="${esc(i.id)}">${esc(i.name)}<small class="${days(i.exp)<=3?'hot':''}">${esc(when(i.exp))}, ${esc(i.zone)}</small></button><div class="step"><button data-a="dec" data-id="${esc(i.id)}" aria-label="Togli ${esc(i.name)}">−</button><b>${nf(i.qty)} ${esc(i.unit)}</b><button data-a="inc" data-id="${esc(i.id)}" aria-label="Aggiungi ${esc(i.name)}">+</button></div></div>`).join('')}</div></div>`:''}).join('')||'<p>Nessun ingrediente trovato.</p>')}
+  $('fOut').innerHTML=(demoOn()?'<p class="row mut" style="margin-bottom:14px">Ci sono dati di esempio. <button class="txt" data-a="undemo">Togli gli esempi</button></p>':'')+(S.map(([t,f])=>{const g=l.filter(f);return g.length?`<div class="shelf"><h2>${t}</h2><div class="grid">${g.map(i=>`<div class="it"><button class="nm" data-a="editItem" data-id="${esc(i.id)}">${esc(i.name)}<small class="${days(i.exp)<=3?'hot':''}">${esc(when(i.exp))}${z?'':', '+esc(i.zone)}</small></button><div class="step"><button data-a="dec" data-id="${esc(i.id)}" aria-label="Togli ${esc(i.name)}">−</button><b>${nf(i.qty)} ${esc(i.unit)}</b><button data-a="inc" data-id="${esc(i.id)}" aria-label="Aggiungi ${esc(i.name)}">+</button></div></div>`).join('')}</div></div>`:''}).join('')||(q?`<p>Nessun ingrediente trovato${z?' in '+z.toLowerCase():''}.</p>`:`<div class="empty"><h2>${z} vuot${z==='Dispensa'?'a':'o'}</h2><button class="go" data-a="newItem">Aggiungi ingrediente</button></div>`))}
 function rRec(){const q=key($('qr').value),c=$('cr').value,p=pool();
-  if(!D.recipes.size){$('rOut').innerHTML='<div class="empty"><h2>Il ricettario è vuoto</h2><p>Scrivi o incolla gli ingredienti uno per riga: l\'app riconosce le dosi e le confronta con il frigo.</p><button class="go" data-a="newRec">Scrivi la prima ricetta</button></div>';return}
+  if(!D.recipes.size){$('rOut').innerHTML='<div class="empty"><h2>Il ricettario è vuoto</h2><p>Scrivi o incolla gli ingredienti uno per riga: l\'app riconosce le dosi e le confronta con le scorte.</p><button class="go" data-a="newRec">Scrivi la prima ricetta</button></div>';return}
   const l=arr('recipes').filter(r=>(!c||r.course===c)&&(!q||key(r.name).includes(q)||(r.ing||[]).some(i=>key(i.name).includes(q)))).sort((a,b)=>COURSES.indexOf(a.course)-COURSES.indexOf(b.course)||a.name.localeCompare(b.name));
   $('rOut').innerHTML=l.length?`<div class="grid">${l.map(r=>{const v=cover(r,r.serv,p);return`<button class="rc" data-a="view" data-id="${esc(r.id)}"><span class="mut">${esc(r.course)}${r.time?', '+esc(r.time)+' min':''}</span><h3>${esc(r.name)}</h3><span class="cov"><i style="width:${Math.round(v.c*100)}%"></i></span><span class="mut">${v.miss.length?(v.miss.length===1?'Manca 1 ingrediente':'Mancano '+v.miss.length+' ingredienti'):'Hai tutto'} per ${esc(r.serv)}</span></button>`}).join('')}</div>`:'<p>Nessuna ricetta trovata.</p>'}
 function rMenu(){if(prop)solve();
@@ -103,7 +105,7 @@ function showView(i,g){const r=D.recipes.get(i);if(!r)return;view={i,g};const p=
   $('dView').setAttribute('aria-labelledby','vT');if(!$('dView').open)$('dView').showModal()}
 
 /* moduli */
-function openItem(i,pre){edit=i||null;const v=i?D.items.get(i):{name:'',qty:'',unit:'g',zone:'Frigo',exp:'',min:'',...pre};
+function openItem(i,pre){edit=i||null;const v=i?D.items.get(i):{name:'',qty:'',unit:'g',zone:zona||'Frigo',exp:'',min:'',...pre};
   $('iT').textContent=i?'Modifica ingrediente':pre?'Metti via la spesa':'Nuovo ingrediente';const s=n=>n?String(n).replace('.',','):n===0?'0':'';
   $('iName').value=v.name;$('iQty').value=s(v.qty);$('iUnit').value=v.unit||'pz';$('iZone').value=v.zone;$('iExp').value=v.exp||'';$('iMin').value=v.min?s(v.min):'';$('iErr').textContent='';$('iDel').hidden=!i;$('dItem').showModal()}
 function openRec(i){edit=i||null;const v=i?D.recipes.get(i):{name:'',course:'Primo',serv:4,time:'',ing:[],steps:'',all:[],ok:false};
@@ -120,9 +122,10 @@ $('fRec').onsubmit=e=>{e.preventDefault();const s=Math.round(num($('rServ').valu
 for(const d of document.querySelectorAll('dialog'))d.addEventListener('close',()=>{if(d.id==='dItem')fromShop=null;if(d.id==='dView')view=null});
 $('ask').onsubmit=e=>{e.preventDefault();propose()};
 $('addShop').onsubmit=e=>{e.preventDefault();const p=parse($('shopTxt').value);if(!p)return;$('shopTxt').value='';apply([['shop',id(),p]])};
-for(const i of['qf','qr'])$(i).oninput=render;for(const i of['zf','cr'])$(i).onchange=render;
+for(const i of['qf','qr'])$(i).oninput=render;$('cr').onchange=render;
 
 const ACT={
+ zona:z=>{zona=z;try{localStorage.chefZona=z}catch{}render();document.querySelector('#zone [aria-pressed=true]').focus()},
  newItem:()=>openItem(),editItem:openItem,newRec:()=>openRec(),editRec:i=>{$('dView').close();openRec(i)},close:(i,b)=>b.closest('dialog').close(),
  delItem:()=>{const n=D.items.get(edit)?.name;$('dItem').close();apply([['items',edit,null]],n+' eliminato')},
  delRec:()=>{const n=D.recipes.get(edit)?.name;$('dRec').close();apply([['recipes',edit,null]],n+' eliminata')},
