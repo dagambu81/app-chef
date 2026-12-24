@@ -69,6 +69,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: echo "window.BUILD={n:$BUILD_N,repo:'$GITHUB_REPOSITORY'};" > app/src/main/assets/www/build.js
+      - name: File sempre allineati alla versione
+        run: |
+          cd app/src/main/assets/www
+          sed -i -E "s/(href|src)=\"(style\.css|build\.js|sync\.js|app\.js)\"/\1=\"\2?v=$BUILD_N\"/g" index.html
+          test "$(grep -oE '\?v=[0-9]+' index.html | wc -l)" -eq 4
       - uses: actions/upload-pages-artifact@v3
         with:
           path: app/src/main/assets/www
