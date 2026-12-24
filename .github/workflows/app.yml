@@ -1,4 +1,4 @@
-name: Chef Bry App
+name: Lo Chef Bry App
 on:
   push:
     branches: [main]
@@ -54,7 +54,7 @@ jobs:
       - name: Pubblica la versione
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "v$BUILD_N" ChefBryApp.apk --title "Chef Bry App $BUILD_N" --notes "Scarica ChefBryApp.apk sul tablet e aprilo per installare."
+        run: gh release create "v$BUILD_N" ChefBryApp.apk --title "Lo Chef Bry App $BUILD_N" --notes "Scarica ChefBryApp.apk sul tablet e aprilo per installare."
 
   pc:
     needs: prove
