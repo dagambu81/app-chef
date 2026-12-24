@@ -16,6 +16,8 @@ android {
     }
 }
 dependencies {
+    // allinea le versioni di Kotlin richieste dalle librerie
+    implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')
     implementation 'androidx.core:core:1.13.1'
     // lettura del testo sul dispositivo, modello incluso nell'app
     implementation 'com.google.mlkit:text-recognition:16.0.1'
