@@ -1,4 +1,4 @@
-# Lo Chef Bry App
+# Lo Chèf Bry App
 
 App per lo chef: scorte con scadenze, ricette, proposta di menu e lista della spesa.
 
