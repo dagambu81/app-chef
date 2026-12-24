@@ -26,12 +26,6 @@ jobs:
       CHIAVE: ${{ secrets.CHIAVE_BASE64 }}
       KS_PASS: ${{ secrets.CHIAVE_PASSWORD }}
     steps:
-      - name: Controlla la chiave di firma
-        run: |
-          if [ -z "$CHIAVE" ] || [ -z "$KS_PASS" ]; then
-            echo "::error::Mancano i segreti CHIAVE_BASE64 e CHIAVE_PASSWORD. Segui il passo 2 del README."
-            exit 1
-          fi
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
@@ -43,6 +37,12 @@ jobs:
       - name: Numero di versione
         run: echo "window.BUILD={n:$BUILD_N,repo:'$GITHUB_REPOSITORY'};" > app/src/main/assets/www/build.js
       - run: gradle --no-daemon :app:assembleRelease
+      - name: Controlla la chiave di firma
+        run: |
+          if [ -z "$CHIAVE" ] || [ -z "$KS_PASS" ]; then
+            echo "::error::Mancano i segreti CHIAVE_BASE64 e CHIAVE_PASSWORD. Segui il passo 2 del README."
+            exit 1
+          fi
       - name: Firma
         run: |
           printf %s "$CHIAVE" | base64 -d > "$RUNNER_TEMP/chiave.pfx"
