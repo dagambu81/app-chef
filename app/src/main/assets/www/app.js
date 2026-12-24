@@ -3,6 +3,10 @@ const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=
 const COURSES=['Antipasto','Primo','Secondo','Contorno','Dolce'],ALL=['Glutine','Crostacei','Uova','Pesce','Arachidi','Soia','Latte','Frutta a guscio','Sedano','Senape','Sesamo','Solfiti','Lupini','Molluschi'];
 const D={items:new Map,recipes:new Map,menus:new Map,shop:new Map};
 const BASE={g:['g',1],kg:['g',1000],ml:['ml',1],cl:['ml',10],l:['ml',1000],pz:['pz',1]};
+/* aspetto: scelta del dispositivo, vuoto = come il sistema */
+let tema='';try{tema=localStorage.chefTema||''}catch{}
+function applicaTema(){tema?document.documentElement.dataset.theme=tema:delete document.documentElement.dataset.theme;for(const e of $('tema').querySelectorAll('input'))e.checked=e.value===tema}
+applicaTema();$('tema').onchange=e=>{tema=e.target.value;try{localStorage.chefTema=tema}catch{}applicaTema()};
 const ZONE=['Frigo','Congelatore','Dispensa'];let zona='';try{if(ZONE.includes(localStorage.chefZona))zona=localStorage.chefZona}catch{}
 let S=vuoto(),CFG=null,dirty=false,busy=false,last=0,err='',tab='frigo',edit=null,fromShop=null,prop=null,view=null;
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');

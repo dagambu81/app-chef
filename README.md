@@ -41,7 +41,7 @@ Alla scadenza del token l'app avvisa e continua a salvare sul dispositivo.
 ### 6. Installa e collega
 - **Tablet:** apri la pagina Releases, scarica `ChefBryApp.apk`, aprilo e consenti l'installazione dal browser.
 - **PC:** apri `https://TUO-UTENTE.github.io/app-chef/` e scegli "Installa app" nel browser.
-- Su entrambi: **Sincronizza**, poi scrivi `TUO-UTENTE/app-chef-dati` e incolla il token.
+- Su entrambi: **Impostazioni**, poi scrivi `TUO-UTENTE/app-chef-dati` e incolla il token.
 
 ## Come funziona la sincronizzazione
 L'app invia le modifiche dopo pochi secondi e controlla le novità ogni minuto mentre è aperta. Se due dispositivi cambiano la stessa scheda, vince la modifica più recente: due scarichi dello stesso ingrediente fatti offline non si sommano. Il file `app-chef.json` conserva nello storico dei commit ogni versione dei dati.

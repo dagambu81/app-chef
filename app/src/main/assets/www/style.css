@@ -84,3 +84,6 @@ dialog::backdrop{background:#10241db3}
 #zone span{font-weight:500;opacity:.75}
 #zone [aria-pressed=true]{background:var(--field);color:#fff}
 @media(max-width:600px){#zone{grid-template-columns:repeat(2,minmax(0,1fr))}}
+h1 svg{display:block;height:62px;max-width:100%}
+.dl h3{font-size:20px;margin-top:8px}
+@media(max-width:600px){h1{flex-basis:100%!important}h1 svg{height:54px}}
