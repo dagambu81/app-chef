@@ -4,7 +4,7 @@
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:statusBarColor">@color/radicchio</item>
-        <item name="android:windowBackground">@color/radicchio</item>
+        <item name="android:statusBarColor">@color/basilico</item>
+        <item name="android:windowBackground">@color/basilico</item>
     </style>
 </resources>
