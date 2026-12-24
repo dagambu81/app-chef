@@ -1,0 +1,8 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.apk
+*.pfx
+*.jks
+CHIAVE_*.txt

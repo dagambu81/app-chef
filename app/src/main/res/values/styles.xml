@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="radicchio">#7A1230</color>
+    <style name="Tema" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@color/radicchio</item>
+        <item name="android:windowBackground">@color/radicchio</item>
+        <item name="android:colorAccent">@color/radicchio</item>
+    </style>
+</resources>

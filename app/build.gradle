@@ -1,0 +1,16 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'it.chefbry'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'it.chefbry'
+        minSdk 26
+        targetSdk 34
+        versionCode((System.getenv('BUILD_N') ?: '1') as Integer)
+        versionName "1.${System.getenv('BUILD_N') ?: '0'}"
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

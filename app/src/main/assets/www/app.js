@@ -1,0 +1,180 @@
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const COURSES=['Antipasto','Primo','Secondo','Contorno','Dolce'],ALL=['Glutine','Crostacei','Uova','Pesce','Arachidi','Soia','Latte','Frutta a guscio','Sedano','Senape','Sesamo','Solfiti','Lupini','Molluschi'];
+const D={items:new Map,recipes:new Map,menus:new Map,shop:new Map};
+const BASE={g:['g',1],kg:['g',1000],ml:['ml',1],cl:['ml',10],l:['ml',1000],pz:['pz',1]};
+let S=vuoto(),CFG=null,dirty=false,busy=false,last=0,err='',tab='frigo',edit=null,fromShop=null,prop=null,view=null;
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const plus=n=>{const d=new Date;d.setDate(d.getDate()+n);return ymd(d)};
+const today=()=>ymd(new Date);
+const days=e=>e?Math.round((new Date(e+'T12:00')-new Date(today()+'T12:00'))/864e5):Infinity;
+const num=s=>{s=String(s??'').trim();const f=s.match(/^(\d+)\/(\d+)$/);if(f)return +f[2]?f[1]/f[2]:NaN;return s===''?NaN:Number(s.replace(',','.'))};
+const r3=n=>Math.round(n*1000)/1000,nf=n=>r3(n).toLocaleString('it-IT',{maximumFractionDigits:n<10?2:1});
+const fmt=(q,d)=>q>=1000&&d!=='pz'?nf(q/1000)+(d==='g'?' kg':' l'):nf(q)+' '+d;
+const dt=e=>new Date(e+'T12:00').toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short'});
+const key=s=>String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim().split(' ').map(w=>w.length>3?w.replace(/h?[aeiou]$/,''):w).join(' ');
+const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const arr=c=>[...D[c]].map(([i,v])=>({...v,id:i}));
+const expired=i=>days(i.exp)<0;
+const when=e=>{const n=days(e);return n===Infinity?'Senza scadenza':n<-1?'Scaduto da '+-n+' giorni':n===-1?'Scaduto ieri':n===0?'Scade oggi':n===1?'Scade domani':n<8?'Scade fra '+n+' giorni':'Scade '+dt(e)};
+
+/* salvataggio: subito sul dispositivo, poi su GitHub */
+const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
+function carica(){for(const c of COLS)D[c]=new Map(Object.entries(S[c]).filter(([,r])=>r.v).map(([i,r])=>[i,r.v]))}
+let salvaOk=true;
+function salva(){S=unisci(S,LS.get('chefDati'));salvaOk=LS.set('chefDati',S);carica();if(!salvaOk)toast('Memoria del dispositivo piena: modifica non salvata')}
+function status(){const h=last&&new Date(last).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
+  $('state').textContent=!salvaOk?'Non salvato':!CFG?'Solo su questo dispositivo':busy?'Sincronizzo…':err?err:dirty?'Salvato qui, da inviare':h?'Sincronizzato alle '+h:'In attesa'}
+let st;
+function apply(ops,msg){const inv=ops.map(([c,i])=>[c,i,D[c].get(i)||null]);
+  for(const [c,i,v] of ops)S[c][i]={u:Math.max(Date.now(),(S[c][i]?.u||0)+1),v};
+  salva();dirty=true;LS.set('chefDirty',true);status();render();if(msg&&salvaOk)toast(msg,()=>apply(inv));
+  clearTimeout(st);st=setTimeout(sync,2500)}
+function ricevi(rem){const a=scrivi(S);S=unisci(S,rem);if(scrivi(S)===a)return;salva();if(view)D.recipes.has(view.i)?showView(view.i,view.g):$('dView').close();render()}
+async function sync(){if(!CFG||busy||document.hidden&&!dirty)return;busy=true;status();const cfg=CFG,c0=scrivi(S);let mandato=c0;
+  try{await sincronizza(cfg,()=>{mandato=scrivi(S);return S},ricevi);if(cfg===CFG){err='';last=Date.now();if(mandato===scrivi(S)){dirty=false;LS.set('chefDirty',false)}}}
+  catch(e){if(cfg===CFG)err=e instanceof Offline?'Offline, salvato qui':e.message}
+  busy=false;status();if(dirty&&!err){clearTimeout(st);st=setTimeout(sync,1500)}}
+let tt;function toast(m,undo){clearTimeout(tt);const t=$('toast');t.textContent=m;if(undo){const b=document.createElement('button');b.textContent='Annulla';b.onclick=()=>{t.hidden=true;undo()};t.append(b)}else t.style.paddingRight='';t.hidden=false;tt=setTimeout(()=>t.hidden=true,7000)}
+
+/* ingredienti e scorte */
+function parse(line){let s=line.trim().replace(/^[-•*]\s*/,'');if(!s)return null;
+  const N='(\\d+/\\d+|\\d+(?:[.,]\\d+)?)',U='(kg|gr|g|ml|cl|lt|l|pz)',fix=u=>({gr:'g',lt:'l'})[u=(u||'pz').toLowerCase()]||u;
+  let m=s.match(new RegExp('^'+N+'\\s*(?:'+U+'\\b\\.?)?\\s*(?:di\\s+|d[\'’])?(.+)$','i'));
+  if(m)return{name:m[3].trim(),qty:num(m[1]),unit:fix(m[2])};
+  m=s.match(new RegExp('^(.+?)[\\s,:]+'+N+'\\s*'+U+'?\\.?$','i'));
+  if(m)return{name:m[1].trim(),qty:num(m[2]),unit:fix(m[3])};
+  return{name:s.replace(/[\s,]*(q\.?\s?b\.?)$/i,'').trim()||s,qty:0,unit:''}}
+const lines=t=>t.split('\n').map(parse).filter(Boolean);
+const ingTxt=i=>i.qty?(i.unit==='pz'?nf(i.qty)+' '+i.name:String(r3(i.qty)).replace('.',',')+' '+i.unit+' '+i.name):i.name+' q.b.';
+function needs(rec,guests){return(rec.ing||[]).filter(i=>i.qty>0).map(i=>{const [d,f]=BASE[i.unit]||BASE.pz;return{name:i.name,k:key(i.name),d,q:i.qty*f*guests/(rec.serv||1)}})}
+function sum(list){const m=new Map;for(const n of list){const j=n.k+'|'+n.d,o=m.get(j);o?o.q+=n.q:m.set(j,{...n})}return[...m.values()]}
+function pool(){const p={};for(const i of arr('items')){if(expired(i))continue;const [d,f]=BASE[i.unit],j=key(i.name)+'|'+d;p[j]=(p[j]||0)+i.qty*f}return p}
+const menuNeeds=m=>sum(m.dishes.flatMap(x=>D.recipes.has(x.id)?needs(D.recipes.get(x.id),m.guests):[]));
+const planned=()=>arr('menus').filter(m=>!m.done&&m.date>=today());
+function freePool(){const p=pool();for(const n of sum(planned().flatMap(menuNeeds))){const j=n.k+'|'+n.d;p[j]=Math.max(0,(p[j]||0)-n.q)}return p}
+function cover(rec,guests,p){const ns=sum(needs(rec,guests));let c=0;const miss=[];for(const n of ns){const h=p[n.k+'|'+n.d]||0;c+=Math.min(1,h/n.q);if(h<n.q-.01)miss.push({...n,q:n.q-h})}return{c:ns.length?c/ns.length:1,miss,ns}}
+function soon(ns){const o=[];for(const n of ns){const e=arr('items').filter(i=>!expired(i)&&i.qty>0&&key(i.name)===n.k&&BASE[i.unit][0]===n.d).map(i=>i.exp).filter(Boolean).sort()[0];if(e&&days(e)<=7)o.push({name:n.name,n:days(e)})}return o.sort((a,b)=>a.n-b.n)}
+
+/* proposta */
+const picked=f=>[...$(f).querySelectorAll('input:checked')].map(e=>e.value);
+function rank(course,av,guests,p,used){const recent=new Set(arr('menus').filter(m=>days(m.date)>=-14).flatMap(m=>m.dishes.map(d=>d.id)));
+  return arr('recipes').filter(r=>r.course===course&&!used.has(r.id)&&(!av.length||r.ok&&!av.some(a=>(r.all||[]).includes(a))))
+  .map(r=>{const v=cover(r,guests,p),s=soon(v.ns);return{r,v,s,score:v.c*100+Math.min(50,s.reduce((t,x)=>t+(x.n<=3?25:10),0))-(recent.has(r.id)?30:0)}}).sort((a,b)=>b.score-a.score)}
+function propose(){const guests=Math.round(num($('guests').value));const cs=picked('courses');if(!(guests>0)||!cs.length){toast(guests>0?'Scegli almeno una portata':'Scrivi quanti coperti');return}
+  prop={guests,date:$('mdate').value||today(),av:picked('avoid'),dishes:cs.map(c=>({course:c,skip:0}))};solve();render();if(innerWidth<821)$('pOut').scrollIntoView({block:'start'})}
+function solve(){const p=freePool(),used=new Set;for(const d of prop.dishes){const l=rank(d.course,prop.av,prop.guests,p,used);d.n=l.length;d.x=l.length?l[d.skip%l.length]:null;if(d.x){used.add(d.x.r.id);for(const n of d.x.v.ns){const j=n.k+'|'+n.d;p[j]=Math.max(0,(p[j]||0)-n.q)}}}}
+const missTxt=m=>m.length?'Manca: '+m.map(x=>esc(x.name)+' '+fmt(x.q,x.d)).join(', '):'Hai tutto';
+const ok=v=>v.miss.length?'mut':'';
+
+/* disegno */
+function render(){for(const b of document.querySelectorAll('nav button')){b.dataset.tab===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');$(b.dataset.tab).hidden=b.dataset.tab!==tab}
+  $('names').innerHTML=[...new Set([...arr('items').map(i=>i.name),...arr('recipes').flatMap(r=>(r.ing||[]).map(i=>i.name))])].sort().map(n=>`<option value="${esc(n)}">`).join('');
+  ({frigo:rFrigo,ricette:rRec,menu:rMenu,spesa:rShop})[tab]()}
+const none=()=>!D.items.size&&!D.recipes.size&&!D.menus.size&&!D.shop.size;
+const demoOn=()=>COLS.some(c=>arr(c).some(x=>x.demo));
+function rFrigo(){const q=key($('qf').value),z=$('zf').value;
+  if(!D.items.size){$('fOut').innerHTML=`<div class="empty"><h2>Il frigo è vuoto</h2><p>Aggiungi il primo ingrediente con quantità e scadenza.${none()?' Per provare subito l\'app puoi caricare degli esempi e toglierli quando vuoi.':''}</p><div class="row"><button class="go" data-a="newItem">Aggiungi ingrediente</button>${none()?'<button data-a="demo" style="background:var(--bg)">Carica esempi</button>':''}</div></div>`;return}
+  const l=arr('items').filter(i=>(!z||i.zone===z)&&(!q||key(i.name).includes(q))).sort((a,b)=>(a.exp||'9')<(b.exp||'9')?-1:(a.exp||'9')>(b.exp||'9')?1:a.name.localeCompare(b.name));
+  const S=[['Scaduti',i=>expired(i)],['Da usare subito',i=>!expired(i)&&days(i.exp)<=3],['Entro una settimana',i=>days(i.exp)>3&&days(i.exp)<=7],['Con calma',i=>days(i.exp)>7]];
+  $('fOut').innerHTML=(demoOn()?'<p class="row mut" style="margin-bottom:14px">Ci sono dati di esempio. <button class="txt" data-a="undemo">Togli gli esempi</button></p>':'')+(S.map(([t,f])=>{const g=l.filter(f);return g.length?`<div class="shelf"><h2>${t}</h2><div class="grid">${g.map(i=>`<div class="it"><button class="nm" data-a="editItem" data-id="${esc(i.id)}">${esc(i.name)}<small class="${days(i.exp)<=3?'hot':''}">${esc(when(i.exp))}, ${esc(i.zone)}</small></button><div class="step"><button data-a="dec" data-id="${esc(i.id)}" aria-label="Togli ${esc(i.name)}">−</button><b>${nf(i.qty)} ${esc(i.unit)}</b><button data-a="inc" data-id="${esc(i.id)}" aria-label="Aggiungi ${esc(i.name)}">+</button></div></div>`).join('')}</div></div>`:''}).join('')||'<p>Nessun ingrediente trovato.</p>')}
+function rRec(){const q=key($('qr').value),c=$('cr').value,p=pool();
+  if(!D.recipes.size){$('rOut').innerHTML='<div class="empty"><h2>Il ricettario è vuoto</h2><p>Scrivi o incolla gli ingredienti uno per riga: l\'app riconosce le dosi e le confronta con il frigo.</p><button class="go" data-a="newRec">Scrivi la prima ricetta</button></div>';return}
+  const l=arr('recipes').filter(r=>(!c||r.course===c)&&(!q||key(r.name).includes(q)||(r.ing||[]).some(i=>key(i.name).includes(q)))).sort((a,b)=>COURSES.indexOf(a.course)-COURSES.indexOf(b.course)||a.name.localeCompare(b.name));
+  $('rOut').innerHTML=l.length?`<div class="grid">${l.map(r=>{const v=cover(r,r.serv,p);return`<button class="rc" data-a="view" data-id="${esc(r.id)}"><span class="mut">${esc(r.course)}${r.time?', '+esc(r.time)+' min':''}</span><h3>${esc(r.name)}</h3><span class="cov"><i style="width:${Math.round(v.c*100)}%"></i></span><span class="mut">${v.miss.length?(v.miss.length===1?'Manca 1 ingrediente':'Mancano '+v.miss.length+' ingredienti'):'Hai tutto'} per ${esc(r.serv)}</span></button>`}).join('')}</div>`:'<p>Nessuna ricetta trovata.</p>'}
+function rMenu(){if(prop)solve();
+  $('pOut').innerHTML=!prop?`<div class="empty"><h2>${D.recipes.size?'Cosa si cucina?':'Prima servono le ricette'}</h2><p>${D.recipes.size?'Scegli coperti e portate: la proposta compare qui e puoi cambiare ogni piatto.':'Le proposte pescano dal tuo ricettario.'}</p></div>`:
+  `<h2 style="font-size:28px">Menu per ${prop.guests}, ${esc(dt(prop.date))}</h2>${prop.dishes.map((d,i)=>d.x?`<div class="dish"><div><span class="mut">${esc(d.course)}</span><h3>${esc(d.x.r.name)}</h3>${d.x.s.length?`<p class="hot">Usa ${d.x.s.slice(0,3).map(s=>esc(s.name)+(s.n===0?' (oggi)':s.n===1?' (domani)':` (${s.n} giorni)`)).join(', ')}</p>`:''}<p class="${ok(d.x.v)}">${missTxt(d.x.v.miss)}</p></div>${d.n>1?`<button data-a="swap" data-id="${i}">Cambia</button>`:''}</div>`:`<div class="dish"><div><span class="mut">${esc(d.course)}</span><p>Nessuna ricetta adatta${prop.av.length?' senza '+esc(prop.av.join(', ').toLowerCase())+' tra quelle con allergeni controllati':''}.</p></div></div>`).join('')}
+  ${prop.dishes.some(d=>d.x)?'<div class="row" style="margin-top:16px"><button class="go" data-a="saveMenu">Salva il menu</button></div>':''}${prop.av.length?'<p class="mut" style="margin-top:12px">Il filtro usa gli allergeni scritti nelle ricette. Controlla sempre etichette e contaminazioni.</p>':''}`;
+  const l=arr('menus').sort((a,b)=>(!!a.done-!!b.done)||(a.done?(a.date<b.date?1:-1):(a.date<b.date?-1:1)));
+  $('mOut').innerHTML=l.length?l.map(m=>`<div class="mn"><div class="row"><h3 class="grow">${esc(dt(m.date))}, ${esc(m.guests)} coperti</h3>${m.done?'<span class="mut">Cucinato</span>':`<button class="go" data-a="cook" data-id="${esc(m.id)}">Cucinato, scala le scorte</button>`}<button class="txt" data-a="delMenu" data-id="${esc(m.id)}">Elimina</button></div><div class="row" style="margin-top:8px">${m.dishes.map(d=>D.recipes.has(d.id)?`<button data-a="view" data-id="${esc(d.id)}" data-g="${esc(m.guests)}">${esc(d.name)}</button>`:`<span class="mut">${esc(d.name)} (ricetta eliminata)</span>`).join('')}</div></div>`).join(''):'<p class="mut">I menu che salvi compaiono qui e riempiono la lista della spesa.</p>'}
+function shopList(){const p=pool(),o=[];
+  for(const n of sum(planned().flatMap(menuNeeds))){const j=n.k+'|'+n.d,h=p[j]||0;p[j]=h-n.q;if(h<n.q-.01)o.push({...n,q:n.q-h,why:'Per i menu salvati'})}
+  const mins={};for(const i of arr('items'))if(i.min>0){const [d,f]=BASE[i.unit],j=key(i.name)+'|'+d;if(!mins[j]||mins[j].q<i.min*f)mins[j]={name:i.name,k:key(i.name),d,q:i.min*f}}
+  for(const j in mins){const h=Math.max(0,p[j]||0),g=mins[j].q-h;if(g>.01){const e=o.find(x=>x.k+'|'+x.d===j);if(e){e.q+=g;e.why='Per i menu e la scorta minima'}else o.push({...mins[j],q:g,why:'Sotto la scorta minima'})}}
+  return o.sort((a,b)=>a.name.localeCompare(b.name))}
+function rShop(){const a=shopList(),m=arr('shop');
+  $('sOut').innerHTML=a.length||m.length?a.map((x,i)=>`<div class="sp"><div><b>${esc(x.name)}</b> ${fmt(x.q,x.d)}<p class="mut">${x.why}</p></div><button data-a="bought" data-id="${i}">Comprato</button></div>`).join('')+m.map(x=>`<div class="sp"><div><b>${esc(x.name)}</b> ${x.qty?nf(x.qty)+' '+esc(x.unit):''}<p class="mut">Aggiunto a mano</p></div><div class="row"><button data-a="boughtM" data-id="${esc(x.id)}">Comprato</button><button class="txt" data-a="delShop" data-id="${esc(x.id)}">Togli</button></div></div>`).join('')+'<div class="row" style="margin-top:18px"><button data-a="copy">Copia la lista</button></div>':'<div class="empty"><h2>Niente da comprare</h2><p>Qui arrivano da soli gli ingredienti che mancano per i menu salvati e quelli sotto la scorta minima.</p></div>'}
+function showView(i,g){const r=D.recipes.get(i);if(!r)return;view={i,g};const p=pool();
+  $('vOut').innerHTML=`<div><span class="mut">${esc(r.course)}${r.time?', '+esc(r.time)+' min':''}</span><h2 id="vT">${esc(r.name)}</h2></div><div class="step" style="max-width:300px"><button data-a="vg" data-id="-1" style="background:var(--soft)" aria-label="Meno porzioni">−</button><b>${g} porzioni</b><button data-a="vg" data-id="1" style="background:var(--soft)" aria-label="Più porzioni">+</button></div>
+  <ul class="ing">${(r.ing||[]).map(x=>{if(!x.qty)return`<li><span>${esc(x.name)}</span><span class="mut">q.b.</span></li>`;const [d,f]=BASE[x.unit]||BASE.pz,q=x.qty*f*g/(r.serv||1),h=p[key(x.name)+'|'+d]||0;return`<li><span>${esc(x.name)}${h<q-.01?`<br><span class="mut">In casa: ${fmt(h,d)}</span>`:''}</span><b class="${h<q-.01?'hot':''}">${fmt(q,d)}</b></li>`}).join('')}</ul>
+  ${r.steps?`<div class="steps">${esc(r.steps)}</div>`:''}<p class="mut">${r.all?.length?'Contiene: '+esc(r.all.join(', ')):r.ok?'Nessuno dei 14 allergeni indicato':''}${r.ok?'':(r.all?.length?'. ':'')+'Allergeni non ancora controllati'}</p>
+  <div class="row foot"><button class="go" data-a="close">Chiudi</button><button data-a="editRec" data-id="${esc(i)}">Modifica</button></div>`;
+  $('dView').setAttribute('aria-labelledby','vT');if(!$('dView').open)$('dView').showModal()}
+
+/* moduli */
+function openItem(i,pre){edit=i||null;const v=i?D.items.get(i):{name:'',qty:'',unit:'g',zone:'Frigo',exp:'',min:'',...pre};
+  $('iT').textContent=i?'Modifica ingrediente':pre?'Metti via la spesa':'Nuovo ingrediente';const s=n=>n?String(n).replace('.',','):n===0?'0':'';
+  $('iName').value=v.name;$('iQty').value=s(v.qty);$('iUnit').value=v.unit||'pz';$('iZone').value=v.zone;$('iExp').value=v.exp||'';$('iMin').value=v.min?s(v.min):'';$('iErr').textContent='';$('iDel').hidden=!i;$('dItem').showModal()}
+function openRec(i){edit=i||null;const v=i?D.recipes.get(i):{name:'',course:'Primo',serv:4,time:'',ing:[],steps:'',all:[],ok:false};
+  $('rT').textContent=i?'Modifica ricetta':'Nuova ricetta';$('rName').value=v.name;$('rCourse').value=v.course;$('rServ').value=v.serv;$('rTime').value=v.time||'';$('rIng').value=(v.ing||[]).map(ingTxt).join('\n');$('rSteps').value=v.steps||'';for(const e of $('rAll').querySelectorAll('input'))e.checked=(v.all||[]).includes(e.value);$('rOk').checked=!!v.ok;$('rErr').textContent='';$('rDel').hidden=!i;prev();$('dRec').showModal()}
+function prev(){const l=lines($('rIng').value);$('rPrev').textContent=l.length?'Letto così: '+l.map(i=>i.name+' '+(i.qty?nf(i.qty)+' '+i.unit:'q.b.')).join(' · '):'Scrivi dose, unità e nome. Senza dose vale come q.b.'}
+$('rIng').oninput=prev;
+$('fItem').onsubmit=e=>{e.preventDefault();const q=num($('iQty').value),m=$('iMin').value.trim()?num($('iMin').value):0,n=$('iName').value.trim();
+  if(!n||!(q>=0)||!(m>=0)){$('iErr').textContent='Controlla nome e quantità: servono numeri, per esempio 1,5.';return}
+  const v={...(edit?D.items.get(edit):{}),name:n,qty:q,unit:$('iUnit').value,zone:$('iZone').value,exp:$('iExp').value,min:m};delete v.demo;
+  const ops=[['items',edit||id(),v]];if(fromShop)ops.push(['shop',fromShop,null]);$('dItem').close();apply(ops,n+' salvato')};
+$('fRec').onsubmit=e=>{e.preventDefault();const s=Math.round(num($('rServ').value)),n=$('rName').value.trim(),t=$('rTime').value.trim()?Math.round(num($('rTime').value)):0,ing=lines($('rIng').value);
+  if(!n||!(s>0)||!(t>=0)||!ing.length){$('rErr').textContent=!ing.length?'Aggiungi almeno un ingrediente.':'Controlla nome, porzioni e minuti.';return}
+  $('dRec').close();apply([['recipes',edit||id(),{name:n,course:$('rCourse').value,serv:s,time:t,ing,steps:$('rSteps').value.trim(),all:picked('rAll'),ok:$('rOk').checked}]],n+' salvata')};
+for(const d of document.querySelectorAll('dialog'))d.addEventListener('close',()=>{if(d.id==='dItem')fromShop=null;if(d.id==='dView')view=null});
+$('ask').onsubmit=e=>{e.preventDefault();propose()};
+$('addShop').onsubmit=e=>{e.preventDefault();const p=parse($('shopTxt').value);if(!p)return;$('shopTxt').value='';apply([['shop',id(),p]])};
+for(const i of['qf','qr'])$(i).oninput=render;for(const i of['zf','cr'])$(i).onchange=render;
+
+const ACT={
+ newItem:()=>openItem(),editItem:openItem,newRec:()=>openRec(),editRec:i=>{$('dView').close();openRec(i)},close:(i,b)=>b.closest('dialog').close(),
+ delItem:()=>{const n=D.items.get(edit)?.name;$('dItem').close();apply([['items',edit,null]],n+' eliminato')},
+ delRec:()=>{const n=D.recipes.get(edit)?.name;$('dRec').close();apply([['recipes',edit,null]],n+' eliminata')},
+ inc:i=>bump(i,1),dec:i=>bump(i,-1),view:(i,b)=>showView(i,+b.dataset.g||D.recipes.get(i).serv),vg:n=>showView(view.i,Math.max(1,view.g+ +n)),
+ swap:i=>{prop.dishes[i].skip++;render()},
+ saveMenu:()=>{const m={date:prop.date,guests:prop.guests,done:false,dishes:prop.dishes.filter(d=>d.x).map(d=>({id:d.x.r.id,name:d.x.r.name,course:d.course}))};prop=null;apply([['menus',id(),m]],'Menu salvato, la spesa è aggiornata')},
+ delMenu:i=>apply([['menus',i,null]],'Menu eliminato'),
+ cook:i=>{const m=D.menus.get(i),ops=[['menus',i,{...m,done:true}]],short=[];
+  for(const n of menuNeeds(m)){let q=n.q;for(const it of arr('items').filter(x=>!expired(x)&&x.qty>0&&key(x.name)===n.k&&BASE[x.unit][0]===n.d).sort((a,b)=>(a.exp||'9')<(b.exp||'9')?-1:1)){if(q<=.01)break;const f=BASE[it.unit][1],use=Math.min(q,it.qty*f),left=r3(it.qty-use/f);q-=use;const v={...D.items.get(it.id),qty:left};ops.push(['items',it.id,left>0||it.min>0?v:null])}if(q>.01)short.push(n.name)}
+  apply(ops,'Scorte aggiornate'+(short.length?'. Non bastavano: '+short.join(', '):''))},
+ bought:i=>{const x=shopList()[i],big=x.q>=1000&&x.d!=='pz',o=arr('items').find(y=>key(y.name)===x.k);openItem(null,{name:x.name,qty:r3(big?x.q/1000:x.d==='pz'?Math.ceil(x.q-.01):Math.ceil(x.q)),unit:big?(x.d==='g'?'kg':'l'):x.d,zone:o?.zone||'Frigo'})},
+ boughtM:i=>{const x=D.shop.get(i);openItem(null,{name:x.name,qty:x.qty||'',unit:x.unit==='cl'?'ml':x.unit||'pz',...(x.unit==='cl'?{qty:x.qty*10}:{})});fromShop=i},
+ delShop:i=>apply([['shop',i,null]],'Tolto dalla lista'),
+ copy:async()=>{const t=[...shopList().map(x=>x.name+' '+fmt(x.q,x.d)),...arr('shop').map(x=>x.name+(x.qty?' '+nf(x.qty)+' '+x.unit:''))].join('\n');try{await navigator.clipboard.writeText(t);toast('Lista copiata')}catch{toast('Copia non riuscita')}},
+ sync:()=>{$('sRepo').value=CFG?.repo||'';$('sTok').value='';$('sTok').placeholder=CFG?'Già salvato, scrivi solo per cambiarlo':'github_pat_…';$('sErr').textContent=err;$('sOff').hidden=!CFG;$('sGo').textContent=CFG?'Salva e sincronizza':'Collega';$('ver').textContent='Versione '+(BUILD.n||'di prova');$('dSync').showModal()},
+ unlink:()=>{CFG=null;err='';LS.set('chefCfg',null);$('dSync').close();status();toast('Scollegato. I dati restano su questo dispositivo')},
+ demo:()=>apply(demo(),'Esempi caricati'),
+ undemo:()=>apply(COLS.flatMap(c=>arr(c).filter(x=>x.demo).map(x=>[c,x.id,null])),'Esempi tolti')};
+function bump(i,s){const v=D.items.get(i);if(!v)return;const st={g:50,kg:.1,ml:50,l:.1,pz:1}[v.unit],q=Math.max(0,r3(v.qty+s*st));if(q===v.qty)return;apply([['items',i,{...v,qty:q}]])}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;try{localStorage.chefTab=tab}catch{}render();scrollTo(0,0);return}
+  const b=e.target.closest('[data-a]');if(!b)return;ACT[b.dataset.a](b.dataset.id,b)});
+
+function demo(){const I=(n,q,u,z,d,m=0)=>['items',id(),{name:n,qty:q,unit:u,zone:z,exp:d===null?'':plus(d),min:m,demo:true}],
+ R=(name,course,serv,time,ing,all,steps)=>['recipes',id(),{name,course,serv,time,ing:lines(ing.replaceAll('; ','\n')),all,steps,ok:true,demo:true}];
+ return[I('Radicchio',600,'g','Frigo',2),I('Filetto di branzino',800,'g','Frigo',1),I('Burrata',4,'pz','Frigo',3),I('Uova',12,'pz','Frigo',14,6),I('Burro',250,'g','Frigo',30),I('Parmigiano',400,'g','Frigo',40,200),I('Mascarpone',500,'g','Frigo',6),I('Finocchi',5,'pz','Frigo',5),I('Arance',6,'pz','Frigo',7),I('Pomodori',800,'g','Frigo',4),I('Riso carnaroli',1,'kg','Dispensa',200,.5),I('Cipolle',4,'pz','Dispensa',20),I('Savoiardi',300,'g','Dispensa',90),I('Zucchero',1,'kg','Dispensa',null),I('Patate',1.5,'kg','Dispensa',15),I('Caffè',150,'ml','Frigo',2),
+ R('Risotto al radicchio','Primo',4,30,'320 g riso carnaroli; 300 g radicchio; 1 cipolla; 60 g burro; 80 g parmigiano; 100 ml vino rosso; brodo vegetale q.b.',['Latte','Solfiti','Sedano'],'Appassisci la cipolla con metà del burro.\nTosta il riso, sfuma con il vino, unisci il radicchio.\nPorta a cottura con il brodo e manteca con burro e parmigiano.'),
+ R('Spaghetti al pomodoro','Primo',4,25,'360 g spaghetti; 600 g pomodori; basilico q.b.; olio q.b.',['Glutine'],'Cuoci i pomodori con olio e basilico.\nScola la pasta al dente e saltala nel sugo.'),
+ R('Branzino al forno con patate','Secondo',4,40,'700 g filetto di branzino; 800 g patate; olio q.b.; rosmarino q.b.',['Pesce'],'Affetta le patate sottili e inforna a 190 °C per 25 minuti.\nAdagia il pesce e cuoci fino a quando è opaco e si sfalda.'),
+ R('Frittata di cipolle','Secondo',4,25,'8 uova; 2 cipolle; 50 g parmigiano',['Uova','Latte'],'Stufa le cipolle.\nUnisci uova e parmigiano e cuoci bene da entrambi i lati.'),
+ R('Burrata e pomodori','Antipasto',4,10,'4 burrata; 400 g pomodori; basilico q.b.',['Latte'],'Condisci i pomodori e servi con la burrata al centro.'),
+ R('Insalata di finocchi e arance','Contorno',4,15,'2 finocchi; 3 arance; olio q.b.',[],'Affetta i finocchi sottili, pela le arance a vivo e condisci.'),
+ R('Tiramisù','Dolce',6,30,'500 g mascarpone; 5 uova; 100 g zucchero; 250 g savoiardi; 300 ml caffè; cacao q.b.',['Uova','Latte','Glutine'],'Monta i tuorli con lo zucchero, unisci il mascarpone e gli albumi montati.\nAlterna savoiardi bagnati nel caffè e crema. Riposo in frigo 4 ore.\nLe uova restano crude: usa uova pastorizzate.')]}
+
+/* avvio */
+const chip=(l,on=[])=>l.map(x=>`<label><input type="checkbox" value="${x}"${on.includes(x)?' checked':''}>${x}</label>`).join('');
+$('courses').insertAdjacentHTML('beforeend',chip(COURSES,['Antipasto','Primo','Secondo','Dolce']));$('avoid').insertAdjacentHTML('beforeend',chip(ALL));$('rAll').insertAdjacentHTML('beforeend',chip(ALL));
+$('cr').innerHTML='<option value="">Tutte le portate</option>'+COURSES.map(c=>`<option>${c}</option>`).join('');$('rCourse').innerHTML=COURSES.map(c=>`<option>${c}</option>`).join('');
+$('mdate').value=today();try{if($(localStorage.chefTab))tab=localStorage.chefTab}catch{}
+$('fSync').onsubmit=async e=>{e.preventDefault();const repo=$('sRepo').value.trim().replace(/^https:\/\/github\.com\//,'').replace(/(\.git)?\/?$/,''),token=$('sTok').value.trim()||(repo===CFG?.repo?CFG.token:'');
+  if(!/^[\w.-]+\/[\w.-]+$/.test(repo)||!token){$('sErr').textContent=token?'Scrivi il repository come utente/nome.':'Incolla il token.';return}
+  $('sGo').disabled=true;$('sErr').textContent='';const cfg={repo,token};
+  try{await verifica(cfg);CFG=cfg;err='';LS.set('chefCfg',cfg);$('sTok').value='';$('dSync').close();sync()}catch(x){$('sErr').textContent=x instanceof Offline?'Nessuna connessione a internet.':x.message}
+  $('sGo').disabled=false};
+/* tasto Indietro di Android */
+window.indietro=()=>{const d=document.querySelector('dialog[open]');if(d){d.close();return true}if(tab!=='frigo'){tab='frigo';try{localStorage.chefTab=tab}catch{}render();return true}return false};
+/* aggiornamenti: solo nell'app Android, il PC prende da solo l'ultima versione */
+const APK=location.host==='appassets.androidplatform.net';
+async function aggiorna(){if(!APK||!BUILD.repo)return;try{const r=await fetch('https://api.github.com/repos/'+BUILD.repo+'/releases/latest');if(!r.ok)return;const n=+String((await r.json()).tag_name).slice(1);
+  if(n>BUILD.n){$('updA').href='https://github.com/'+BUILD.repo+'/releases/latest/download/ChefBryApp.apk';$('upd').hidden=false}}catch{}}
+if(!APK&&'serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
+S=unisci(S,LS.get('chefDati'));CFG=LS.get('chefCfg');dirty=!!LS.get('chefDirty');carica();status();render();sync();aggiorna();
+setInterval(sync,60000);setInterval(aggiorna,6*36e5);addEventListener('online',sync);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();sync()}});
+addEventListener('storage',e=>{if(e.key==='chefDati'){S=unisci(S,LS.get('chefDati'));carica();render()}if(e.key==='chefCfg'){CFG=LS.get('chefCfg');err='';status()}});
+}
