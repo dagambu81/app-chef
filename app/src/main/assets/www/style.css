@@ -87,3 +87,7 @@ dialog::backdrop{background:#10241db3}
 h1 svg{display:block;height:62px;max-width:100%}
 .dl h3{font-size:20px;margin-top:8px}
 @media(max-width:600px){h1{flex-basis:100%!important}h1 svg{height:54px}}
+.ico{width:26px;height:26px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+nav button,#zone button{display:flex;align-items:center;justify-content:center;gap:9px}
+#zone b{font-weight:600}
+@media(max-width:600px){nav button{flex-direction:column;gap:2px;font-size:15px}#zone button{gap:7px;font-size:16px}#zone .ico{width:22px;height:22px}}
