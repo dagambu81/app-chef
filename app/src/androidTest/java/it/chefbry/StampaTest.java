@@ -57,6 +57,7 @@ public class StampaTest {
         js(clic + "('#ask button.go')");
         js(clic + "('[data-a=saveMenu]')");
         js(clic + "('[data-a=carta]')");
+        js(clic + "('#kMini input[value=firma]')");
         attendi("String(document.querySelectorAll('#kCarta .pia').length)+document.fonts.check('16px MHanken')", "true");
         js(clic + "('[data-a=stampa]')");
         PrintJob p = null;

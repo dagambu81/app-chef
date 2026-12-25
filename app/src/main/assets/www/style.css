@@ -258,6 +258,16 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
 .m-ardesia .alg{grid-column:2;grid-row:1/span 2}
 .m-ardesia .pia:not(:has(.alg)){grid-template-columns:1fr}
 .m-ardesia .avv{padding:6mm var(--mx) 14mm}
+/* Firma: la firma in verticale, un filo d'oro alto quanto il foglio */
+.m-firma{--car:#17191b;--ink2:#f5f5f3;--mut2:#adb2b4;font-family:MHanken,"Segoe UI",sans-serif}
+.m-firma .testa{padding:22mm 20mm 0 84mm}
+.m-firma .fir,.m-firma.segue .fir{position:absolute;left:9mm;top:283mm;width:262mm;transform-origin:0 0;transform:rotate(-90deg)}
+.m-firma h1{font-size:27px;line-height:1.15}.m-firma .quando{font-size:14px;color:#e6c25a;margin-top:1.4mm}
+.m-firma .corpo{padding:11mm 20mm 0 84mm;display:flex;flex-direction:column;gap:1.7em}
+.m-firma h2{color:#e6c25a;font-size:1em;margin-bottom:.55em}
+.m-firma .piatti{display:grid;gap:.8em}
+.m-firma h3{font-size:1.4em;line-height:1.18}.m-firma .des{color:#d6d9d9;margin-top:.12em}.m-firma .alg{margin-top:.22em}
+.m-firma .avv{padding:4mm 20mm 14mm 84mm}
 #stampa{display:none}
 @page{size:A4;margin:0}
 #kT:focus{outline:0;box-shadow:none}
@@ -265,7 +275,7 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
  body>*{display:none!important}body>#stampa:not(:empty){display:block!important}#stampa .foglio{break-after:page}#stampa .foglio:last-child{break-after:auto}}
 /* scelta del modello: anteprime vere del menu */
 #kMod{border:0;padding:0;margin:0}#kMod legend{font-weight:600;padding:0;margin-bottom:8px}
-.modelli{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
+.modelli{display:grid;grid-template-columns:repeat(auto-fill,minmax(0,150px));gap:20px}
 .modelli label{position:relative;display:grid;gap:8px;cursor:pointer;text-align:center;font-weight:600}
 .modelli input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}
 .mini{display:block;position:relative;overflow:hidden;aspect-ratio:210/296.8;border-radius:6px;box-shadow:0 8px 18px -8px #0009,0 0 0 1px #0003;background:#fff}
@@ -274,4 +284,4 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
 [data-stile=C] .modelli label:has(:checked) .mini,:root[data-theme=dark] .modelli label:has(:checked) .mini{box-shadow:0 0 0 3px var(--bg),0 0 0 7px #e6c25a}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .modelli label:has(:checked) .mini{box-shadow:0 0 0 3px var(--bg),0 0 0 7px #e6c25a}}
 .modelli label:has(:focus-visible) .mini{outline:3px solid var(--lem);outline-offset:8px}
-@media(max-width:600px){.modelli{grid-template-columns:repeat(5,132px);overflow-x:auto;padding:8px 8px 12px;margin:0 -8px}}
+@media(max-width:600px){.modelli{grid-template-columns:repeat(auto-fill,minmax(0,132px))}}
