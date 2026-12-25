@@ -1,6 +1,6 @@
 {
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const COURSES=['Antipasto','Entrée','Primo','Secondo','Contorno','Dolce','Altro'],PLUR={Antipasto:'Antipasti','Entrée':'Entrée',Primo:'Primi',Secondo:'Secondi',Contorno:'Contorni',Dolce:'Dolci',Altro:'Altro'},portata=r=>COURSES.includes(r.course)?r.course:'Altro',ALL=['Glutine','Crostacei','Uova','Pesce','Arachidi','Soia','Latte','Frutta a guscio','Sedano','Senape','Sesamo','Solfiti','Lupini','Molluschi'];
+const COURSES=['Entrée','Antipasto','Primo','Secondo','Contorno','Dolce','Altro'],PLUR={Antipasto:'Antipasti','Entrée':'Entrée',Primo:'Primi',Secondo:'Secondi',Contorno:'Contorni',Dolce:'Dolci',Altro:'Altro'},portata=r=>COURSES.includes(r.course)?r.course:'Altro',ALL=['Glutine','Crostacei','Uova','Pesce','Arachidi','Soia','Latte','Frutta a guscio','Sedano','Senape','Sesamo','Solfiti','Lupini','Molluschi'];
 const D={items:new Map,recipes:new Map,menus:new Map,shop:new Map};
 const BASE={g:['g',1],kg:['g',1000],ml:['ml',1],cl:['ml',10],l:['ml',1000],pz:['pz',1]};
 /* aspetto: scelta del dispositivo, vuoto = come il sistema */
@@ -85,7 +85,7 @@ function rNum(){if(prop){for(const c of COURSES)nPort[c]=prop.dishes.filter(d=>d
 function propose(man){const guests=Math.round(num($('guests').value));const cs=COURSES.flatMap(c=>Array(nPort[c]||0).fill(c));if(!(guests>0)||!cs.length){toast(guests>0?'Scegli almeno un piatto':'Scrivi quanti coperti');return}
   prop={guests,date:$('mdate').value||today(),av:picked('avoid'),man:!!man,dishes:cs.map(c=>({course:c,skip:0}))};render();if(innerWidth<821)$('pOut').scrollIntoView({block:'start'})}
 /* piatti: con id = scelto dallo chef, senza id = proposto (o ancora vuoto se il menu è scritto a mano) */
-function solve(){const p=freePool();for(const d of prop.dishes)if(d.id&&!D.recipes.has(d.id))d.id=null;const used=new Set(prop.dishes.map(d=>d.id).filter(Boolean));
+function solve(){const p=freePool();prop.dishes.sort((a,b)=>COURSES.indexOf(a.course)-COURSES.indexOf(b.course));for(const d of prop.dishes)if(d.id&&!D.recipes.has(d.id))d.id=null;const used=new Set(prop.dishes.map(d=>d.id).filter(Boolean));
   for(const d of prop.dishes){d.n=0;d.x=null;
     if(d.id){const r={...D.recipes.get(d.id),id:d.id},v=cover(r,prop.guests,p);d.course=portata(r);d.x={r,v,s:soon(v.ns)}}
     else if(!prop.man){const l=rank(d.course,prop.av,prop.guests,p,used);d.n=l.length;d.x=l.length?l[d.skip%l.length]:null;if(d.x)used.add(d.x.r.id)}
