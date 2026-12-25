@@ -224,35 +224,106 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
 .por{display:flex;align-items:center;gap:8px;margin:2px 0 6px}.por button{width:44px;padding:0;font-size:21px}.por label{display:flex;align-items:center;gap:8px;font-weight:600}.por input{width:76px;text-align:center;font-weight:700;font-size:18px;padding:8px 4px}
 .conta{margin-top:10px!important;font-size:15px}.mn .row button .mut{font-weight:500}
 /* ==== menu per il cliente ==== */
-@font-face{font-family:MenuCB;font-weight:600;src:url(menu.woff) format("woff")}
-@font-face{font-family:MenuCB;font-style:italic;font-weight:500;src:url(menu-corsivo.woff) format("woff")}
+@font-face{font-family:MHanken;font-weight:400;src:url(menu-hanken.woff) format("woff")}
+@font-face{font-family:MHanken;font-weight:600;src:url(menu-hanken-m.woff) format("woff")}
+@font-face{font-family:MBodoni;font-weight:500;src:url(menu-bodoni.woff) format("woff")}
+@font-face{font-family:MBodoni;font-weight:500;font-style:italic;src:url(menu-bodoni-i.woff) format("woff")}
+@font-face{font-family:MRiviera;font-weight:400;src:url(menu-riviera.woff) format("woff")}
+@font-face{font-family:MNews;font-weight:400;src:url(menu-news.woff) format("woff")}
+@font-face{font-family:MNews;font-weight:400;font-style:italic;src:url(menu-news-i.woff) format("woff")}
+@font-face{font-family:MJost;font-weight:400;src:url(menu-jost.woff) format("woff")}
+@font-face{font-family:MJost;font-weight:600;src:url(menu-jost-m.woff) format("woff")}
 #dCarta{width:min(1180px,calc(100vw - 20px))}
 #kGrid{display:grid;gap:22px;align-items:start}#kForm{display:grid;gap:16px}
 #kPia{display:grid;gap:14px}.kp{display:grid;gap:6px;padding-bottom:14px;border-bottom:1px solid var(--line)}
 #kVista{width:min(400px,100%);margin:auto;order:-1}
 @media(min-width:860px){#kGrid{grid-template-columns:minmax(0,1fr) minmax(0,460px)}#kVista{width:100%;margin:0;order:0;position:sticky;top:18px}}
-#kCarta .foglio{border-radius:14px;box-shadow:0 14px 34px -8px #0009,0 0 0 2px #0002}#kCarta{padding-bottom:4px}
-.foglio{--oro:#8c6414;--ink2:#2b2a24;--mut2:#5d5747;--car:#fbf7ec;position:relative;box-sizing:border-box;width:210mm;height:296.8mm;padding:19mm 24mm 24mm;background:var(--car);color:var(--ink2);font-family:MenuCB,"Times New Roman",serif;text-align:center;transform-origin:0 0;overflow:hidden;font-size:calc(var(--s,1)*16px);-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.foglio.scuro{--oro:#e6c25a;--ink2:#f6f1e0;--mut2:#cfd9cb;--car:#0b3f33}
-.foglio::before{content:"";position:absolute;inset:9mm;border:1px solid var(--oro);outline:1px solid var(--oro);outline-offset:-1.6mm;pointer-events:none}
-.foglio .corpo{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:1.35em}
-.foglio .corpo>*{flex:none}
-.foglio .fir{width:88mm;height:auto;display:block}
-.foglio :is(h1,h2,h3,p){margin:0;font-family:inherit;overflow-wrap:anywhere}
-.foglio h1{font-size:2.05em;font-weight:600;letter-spacing:.02em;line-height:1.1;margin-top:-.25em}
-.foglio .quando{font-size:1.2em;font-style:italic;font-weight:500;color:var(--mut2);margin-top:-.9em}
-.foglio .fregio{width:58mm;color:var(--oro);display:block;margin:0 auto}
-.foglio .corpo h1{flex-basis:auto!important}
-.foglio section{display:grid;gap:.75em;width:100%}
-.foglio h2{font-size:1.12em;font-weight:600;letter-spacing:.24em;text-indent:.24em;text-transform:uppercase;color:var(--oro);line-height:1.2}
+#kCarta .foglio{border-radius:4px;box-shadow:0 14px 34px -8px #0009,0 0 0 2px #0002}#kCarta{padding-bottom:4px}
+.foglio{--ink2:#22282b;--mut2:#5a6266;--car:#fff;--mx:24mm;position:relative;box-sizing:border-box;width:210mm;height:296.8mm;display:flex;flex-direction:column;background:var(--car);color:var(--ink2);text-align:left;transform-origin:0 0;overflow:hidden;font-size:calc(var(--s,1)*16px);font-weight:400;line-height:1.3;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.foglio>*{position:relative}
+.foglio :is(h1,h2,h3,p){margin:0;font:inherit;overflow-wrap:anywhere;letter-spacing:0}
+.foglio h1{flex-basis:auto!important}
+.foglio .fir{display:block;height:auto;width:84mm}
+.foglio.segue .fir{width:56mm}
+.foglio .dec{position:absolute;left:0;top:0;width:100%;height:auto;display:block}
+.foglio .corpo{flex:1;min-height:0}
+.foglio h2:empty{display:none}
 .foglio .pia{break-inside:avoid}
-.foglio h3{font-size:1.62em;font-weight:600;line-height:1.14}
-.foglio .des{font-size:1.2em;font-style:italic;font-weight:500;line-height:1.22;margin-top:.1em}
-.foglio .alg{font-size:max(.92em,11.5px);font-weight:600;color:var(--mut2);line-height:1.25;margin-top:.3em}
-.foglio .avv{position:absolute;left:24mm;right:24mm;bottom:14mm;font-size:14px;font-style:italic;font-weight:500;color:var(--mut2)}
-.foglio.segue .fir{width:58mm}
+.foglio .alg{font-size:max(.8em,11px);color:var(--mut2);line-height:1.32}
+.foglio .avv{flex:none;font-size:12.5px;color:var(--mut2);line-height:1.35}
+/* San Lorenzo: le fasce bianche e nere della cattedrale di Genova, una per portata */
+.m-lorenzo{--car:#fbfbf9;--ink2:#1f2326;--mut2:#565c60;font-family:MBodoni,Didot,"Times New Roman",serif}
+.m-lorenzo .testa{padding:15mm var(--mx) 9mm;display:flex;align-items:flex-end;justify-content:space-between;gap:10mm}
+.m-lorenzo .fir{flex:none;margin-left:-1mm}
+.m-lorenzo .tit{text-align:right;padding-bottom:2.5mm}.m-lorenzo h1{font-size:23px;line-height:1.15}.m-lorenzo .quando{font:400 13px/1.4 MHanken,sans-serif;color:var(--mut2);margin-top:1mm}
+.m-lorenzo .corpo{display:flex;flex-direction:column}
+.m-lorenzo section{flex:1 0 auto;display:grid;grid-template-columns:44mm minmax(0,1fr);gap:0 9mm;align-items:center;padding:1.15em var(--mx)}
+.m-lorenzo section:nth-child(odd){background:#1f2326;color:#fbfbf9;--mut2:#c3c8ca}
+.m-lorenzo h2{overflow-wrap:normal;font-size:min(1.95em,35px);font-style:italic;line-height:1.1}.m-lorenzo h2:empty{display:block}
+.m-lorenzo .piatti{display:grid;gap:1em}
+.m-lorenzo h3{font-size:1.42em;line-height:1.2}
+.m-lorenzo .des{font-style:italic;font-size:1.02em;line-height:1.3;margin-top:.1em}
+.m-lorenzo .alg{font-family:MHanken,sans-serif;margin-top:.35em}
+.m-lorenzo .avv{font-family:MHanken,sans-serif;padding:7mm var(--mx) 9mm}
+/* Riviera: la palazzata sul mare in basso, sopra le portate su due colonne */
+.m-riviera{--car:#fbfaf6;--ink2:#123c56;--mut2:#516675;font-family:MRiviera,Georgia,serif}
+.m-riviera .dec{height:100%}
+.m-riviera .testa{padding-top:15mm;display:flex;flex-direction:column;align-items:center;text-align:center}
+.m-riviera .fir{width:92mm}.m-riviera h1{font-size:24px;line-height:1.15;margin-top:3mm}.m-riviera .quando{font:400 14px/1.4 MHanken,sans-serif;color:var(--mut2);margin-top:.8mm}
+.m-riviera .corpo{padding:9mm 24mm 0;margin-bottom:65mm;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.7em 14mm;align-content:safe center}
+.m-riviera h2{font-size:1.62em;line-height:1.1;color:#b2503c;margin-bottom:.5em}
+.m-riviera .piatti{display:grid;gap:.75em}
+.m-riviera h3{font-size:1.24em;line-height:1.24}
+.m-riviera :is(.des,.alg,.avv){font-family:MHanken,sans-serif}.m-riviera .des{font-size:.94em;margin-top:.2em}.m-riviera .alg{margin-top:.2em}
+.m-riviera .avv{position:absolute;left:22mm;right:22mm;bottom:4.5mm;text-align:center;color:#e6eef2}
+/* Ardesia: la pietra scura di Lavagna, piatto a sinistra e allergeni a destra */
+.m-ardesia{--car:#2a3236;--ink2:#f3f5f4;--mut2:#b9c4c6;--mx:22mm;font-family:MHanken,"Segoe UI",sans-serif}
+.m-ardesia .dec{height:100%}
+.m-ardesia .testa{padding:19mm var(--mx) 0}.m-ardesia .fir{width:98mm;margin-left:-1.5mm}
+.m-ardesia .tit{display:flex;justify-content:space-between;align-items:baseline;gap:8mm;margin-top:7mm;padding-bottom:4mm;border-bottom:.4mm solid #e6c25a}
+.m-ardesia h1{font-size:22px;font-weight:600;line-height:1.2}.m-ardesia .quando{font-size:14px;color:var(--mut2)}
+.m-ardesia .corpo{padding:1.7em var(--mx) 0;display:flex;flex-direction:column;gap:1.75em}
+.m-ardesia h2{color:#e6c25a;font-size:1.02em;font-weight:600;margin-bottom:.7em}
+.m-ardesia .piatti{display:grid;gap:.95em}
+.m-ardesia .pia{display:grid;grid-template-columns:minmax(0,1fr) 52mm;gap:.1em 8mm;align-items:baseline}
+.m-ardesia h3{font-size:1.42em;line-height:1.2;grid-column:1}.m-ardesia .des{font-size:1em;color:#d5dcdc;grid-column:1}
+.m-ardesia .alg{grid-column:2;grid-row:1/span 2}
+.m-ardesia .pia:not(:has(.alg)){grid-template-columns:1fr}
+.m-ardesia .avv{padding:6mm var(--mx) 14mm}
+/* Basilico: un ramo che entra dal bordo, testo a bandiera */
+.m-basilico{--car:#fbfcf7;--ink2:#1d3a22;--mut2:#54684f;font-family:MNews,Georgia,serif}
+.m-basilico .dec{height:100%}
+.m-basilico .testa{padding:20mm 0 0 22mm}.m-basilico .fir{width:90mm;margin-left:-1.5mm}
+.m-basilico h1{font-size:27px;line-height:1.15;margin-top:5mm}.m-basilico .quando{font-size:16px;font-style:italic;color:var(--mut2);margin-top:.6mm}
+.m-basilico .corpo{padding:9mm 0 0 22mm;width:134mm;display:flex;flex-direction:column;gap:1.55em}
+.m-basilico h2{font-style:italic;font-size:1.3em;line-height:1.1;color:#3f7a3b;margin-bottom:.5em}
+.m-basilico .piatti{display:grid;gap:.8em}
+.m-basilico h3{font-size:1.46em;line-height:1.16}.m-basilico .des{font-style:italic;font-size:1.06em;line-height:1.28}
+.m-basilico .alg{font-family:MHanken,sans-serif;margin-top:.2em}
+.m-basilico .avv{padding:4mm 0 14mm 22mm;width:100mm;font-family:MHanken,sans-serif}
+/* Risseu: il mosaico di ciottoli dei sagrati liguri */
+.m-risseu{--ink2:#25282b;--mut2:#5c6063;font-family:MJost,"Century Gothic",sans-serif;text-align:center}
+.m-risseu .testa{padding-top:56mm;display:flex;flex-direction:column;align-items:center}.m-risseu .fir{width:92mm}
+.m-risseu h1{font-size:23px;line-height:1.2;margin-top:1.5mm}.m-risseu .quando{font-size:15px;color:var(--mut2);margin-top:.5mm}
+.m-risseu .corpo{padding:7mm 26mm 0;display:flex;flex-direction:column;justify-content:space-evenly;gap:1.25em}
+.m-risseu h2{color:#8c6414;font-weight:600;font-size:1.08em;margin-bottom:.45em}
+.m-risseu .piatti{display:grid;gap:.72em}
+.m-risseu h3{font-size:1.42em;line-height:1.2}.m-risseu .des{font-size:1.02em;line-height:1.3}.m-risseu .alg{margin-top:.12em}
+.m-risseu .avv{padding:5mm 26mm 12mm}
 #stampa{display:none}
 @page{size:A4;margin:0}
 #kT:focus{outline:0;box-shadow:none}
-@media print{:root{color-scheme:light!important}html.foglioscuro{background:#0b3f33!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}html:not(.foglioscuro),body{background:none!important}html,body{margin:0!important;padding:0!important;height:auto!important}body::before{display:none!important}
+@media print{:root{color-scheme:light!important}html{background:var(--foglio,#fff)!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{background:none!important}html,body{margin:0!important;padding:0!important;height:auto!important}body::before{display:none!important}
  body>*{display:none!important}body>#stampa:not(:empty){display:block!important}#stampa .foglio{break-after:page}#stampa .foglio:last-child{break-after:auto}}
+/* scelta del modello: anteprime vere del menu */
+#kMod{border:0;padding:0;margin:0}#kMod legend{font-weight:600;padding:0;margin-bottom:8px}
+.modelli{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
+.modelli label{position:relative;display:grid;gap:8px;cursor:pointer;text-align:center;font-weight:600}
+.modelli input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}
+.mini{display:block;position:relative;overflow:hidden;aspect-ratio:210/296.8;border-radius:6px;box-shadow:0 8px 18px -8px #0009,0 0 0 1px #0003;background:#fff}
+.mini .foglio{position:absolute;left:0;top:0}
+.modelli label:has(:checked) .mini{box-shadow:0 0 0 3px var(--bg),0 0 0 7px var(--field)}
+[data-stile=C] .modelli label:has(:checked) .mini,:root[data-theme=dark] .modelli label:has(:checked) .mini{box-shadow:0 0 0 3px var(--bg),0 0 0 7px #e6c25a}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .modelli label:has(:checked) .mini{box-shadow:0 0 0 3px var(--bg),0 0 0 7px #e6c25a}}
+.modelli label:has(:focus-visible) .mini{outline:3px solid var(--lem);outline-offset:8px}
+@media(max-width:600px){.modelli{grid-template-columns:repeat(5,132px);overflow-x:auto;padding:8px 8px 12px;margin:0 -8px}}

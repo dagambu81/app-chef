@@ -164,7 +164,7 @@ const bollo=n=>{const t=tipo(n);return`<span class="bollo t-${t[0]}">${t[2]}</sp
 /* disegno */
 function render(){for(const b of document.querySelectorAll('nav button')){b.dataset.tab===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');$(b.dataset.tab).hidden=b.dataset.tab!==tab}
   $('names').innerHTML=[...new Set([...arr('items').map(i=>i.name),...arr('recipes').flatMap(r=>(r.ing||[]).map(i=>i.name))])].sort().map(n=>`<option value="${esc(n)}">`).join('');
-  ({frigo:rFrigo,ricette:rRec,menu:rMenu,spesa:rShop})[tab]();if(kId&&$('dCarta').open)cartaVista()}
+  ({frigo:rFrigo,ricette:rRec,menu:rMenu,spesa:rShop})[tab]();if(kId&&$('dCarta').open){cartaVista();cartaMiniPoi()}}
 const none=()=>!D.items.size&&!D.recipes.size&&!D.menus.size&&!D.shop.size;
 const demoOn=()=>COLS.some(c=>arr(c).some(x=>x.demo));
 function rFrigo(){const q=key($('qf').value),z=zona,quanti=x=>arr('items').filter(i=>!finito(i)&&(!x||i.zone===x)).length;
@@ -283,11 +283,15 @@ let kId=null,kC=null,kPrima='';const copia=x=>JSON.parse(JSON.stringify(x));
 /* nome e descrizione: quelli scritti per questo menu, poi gli ultimi usati altrove, poi il nome della ricetta */
 function cartaNome(d){const w=kC.piatti[d.id];if(w)return w;const x=arr('menus').filter(m=>m.carta?.piatti?.[d.id]).sort((a,b)=>a.date<b.date?1:-1)[0];return x?x.carta.piatti[d.id]:Carta.spezza(D.recipes.get(d.id)?.name||d.name)}
 const cartaPiatti=m=>m.dishes.map(d=>({...d,course:COURSES.includes(d.course)?d.course:'Altro'})).sort((a,b)=>COURSES.indexOf(a.course)-COURSES.indexOf(b.course));
-function cartaApri(i){const m=D.menus.get(i);if(!m)return;kId=i;kC=copia({tit:'Menu',data:true,des:true,all:true,tema:LS.get('chefCarta')||'',piatti:{},...m.carta});kPrima=JSON.stringify(kC);
-  $('kTit').value=kC.tit;$('kData').checked=kC.data;$('kDes').checked=kC.des;$('kAll').checked=kC.all;for(const e of $('kTema').querySelectorAll('input'))e.checked=e.value===kC.tema;
+function cartaApri(i){const m=D.menus.get(i);if(!m)return;kId=i;kC=copia({tit:'Menu',data:true,des:true,all:true,tema:LS.get('chefCarta'),piatti:{},...m.carta});kC.tema=Carta.valido(kC.tema);kPrima=JSON.stringify(kC);
+  $('kTit').value=kC.tit;$('kData').checked=kC.data;$('kDes').checked=kC.des;$('kAll').checked=kC.all;
+  $('kMini').innerHTML=Carta.MODELLI.map(([v,t])=>`<label><input type="radio" name="kTema" value="${v}"${v===kC.tema?' checked':''}><span class="mini" data-m="${v}"></span>${t}</label>`).join('');
   $('kPia').innerHTML=cartaPiatti(m).map((d,n)=>{const w=cartaNome(d);return`<div class="kp"><label>${esc(d.course)}<input data-k="nome" data-id="${esc(d.id)}" maxlength="90" value="${esc(w.nome)}" autocomplete="off"></label><input data-k="des" data-id="${esc(d.id)}" maxlength="160" value="${esc(w.des)}" placeholder="Descrizione, facoltativa" aria-label="Descrizione di ${esc(w.nome)}" autocomplete="off"></div>`}).join('');
-  $('dCarta').showModal();$('dCarta').scrollTop=0;cartaVista();document.fonts?.ready.then(()=>kId===i&&cartaVista())}
-function cartaDati(m){const qualcuna=m.dishes.some(d=>D.recipes.get(d.id)?.ok);return{titolo:kC.tit.trim(),quando:kC.data?Carta.data(m.date):'',scuro:kC.tema==='s',avviso:(qualcuna||!kC.all?'':'Per gli allergeni dei piatti chiedete allo chef. ')+'In caso di allergie o intolleranze, avvisate lo chef prima di ordinare.',
+  $('dCarta').showModal();$('dCarta').scrollTop=0;cartaVista();cartaMini();document.fonts?.ready.then(()=>{if(kId===i){cartaVista();cartaMini()}})}
+/* le cinque anteprime piccole: prima pagina di ogni modello, con i piatti veri */
+let kT;function cartaMini(){const m=D.menus.get(kId);if(!m||!$('dCarta').open)return;for(const b of $('kMini').querySelectorAll('.mini')){Carta.impagina(b,{...cartaDati(m),modello:b.dataset.m});while(b.children.length>1)b.lastChild.remove();const f=b.firstElementChild;f.setAttribute('aria-hidden','true');f.style.transform=`scale(${b.clientWidth/f.offsetWidth})`}}
+const cartaMiniPoi=()=>{clearTimeout(kT);kT=setTimeout(cartaMini,350)};
+function cartaDati(m){const qualcuna=m.dishes.some(d=>D.recipes.get(d.id)?.ok);return{titolo:kC.tit.trim(),quando:kC.data?Carta.data(m.date):'',modello:kC.tema,avviso:(qualcuna||!kC.all?'':'Per gli allergeni dei piatti chiedete allo chef. ')+'In caso di allergie o intolleranze, avvisate lo chef prima di ordinare.',
   righe:cartaPiatti(m).map(d=>{const w=cartaNome(d);return{course:d.course,nome:w.nome.trim()||d.name,des:kC.des?w.des.trim():'',all:kC.all&&qualcuna?Carta.allergeni(D.recipes.get(d.id)):''}})}}
 function cartaVista(){const m=D.menus.get(kId);if(!m){$('dCarta').close();return}const box=$('kCarta'),pag=Carta.impagina(box,cartaDati(m)),k=box.clientWidth/box.firstElementChild.offsetWidth;
   for(const f of box.children){f.style.transform=`scale(${k})`;f.style.marginBottom=(f===box.lastElementChild?0:14)-f.offsetHeight*(1-k)+'px'}
@@ -298,13 +302,14 @@ function cartaSalva(){const m=D.menus.get(kId);if(!m||!kC||JSON.stringify(kC)===
 function cartaChiudi(){cartaSalva();kId=kC=null;$('kCarta').replaceChildren();$('stampa').replaceChildren()}
 $('kForm').addEventListener('input',e=>{const t=e.target,p=t.dataset.k;if(!kC)return;
   if(p){const m=D.menus.get(kId),d=m?.dishes.find(x=>x.id===t.dataset.id);if(!d)return;kC.piatti[d.id]={...cartaNome(d),[p]:t.value}}
-  else{kC.tit=$('kTit').value;kC.data=$('kData').checked;kC.des=$('kDes').checked;kC.all=$('kAll').checked;if(t.name==='kTema'){kC.tema=t.value;LS.set('chefCarta',t.value)}}
-  cartaVista()});
+  else{kC.tit=$('kTit').value;kC.data=$('kData').checked;kC.des=$('kDes').checked;kC.all=$('kAll').checked;}
+  cartaVista();cartaMiniPoi()});
+$('kMini').addEventListener('change',e=>{if(!kC)return;kC.tema=e.target.value;LS.set('chefCarta',kC.tema);cartaVista()});
 /* PC: stampa del browser; tablet: stampa di Android (ponte window.Stampante). Da entrambe si puo' salvare in PDF */
-function cartaStampa(){const m=D.menus.get(kId);if(!m)return;cartaSalva();$('stampa').innerHTML=$('kCarta').innerHTML.replaceAll('oroM','oroP');for(const f of $('stampa').children)f.style.transform=f.style.marginBottom='';document.documentElement.classList.toggle('foglioscuro',kC.tema==='s');
+function cartaStampa(){const m=D.menus.get(kId);if(!m)return;cartaSalva();$('stampa').innerHTML=$('kCarta').innerHTML.replaceAll('oroM','oroP');for(const f of $('stampa').children)f.style.transform=f.style.marginBottom='';document.documentElement.style.setProperty('--foglio',Carta.FONDO[kC.tema]);
   const nome=('Lo Chèf Bry - '+(kC.tit.trim()||'Menu')+' '+m.date).replace(/[\\/:*?"<>|]/g,' ');
   if(window.Stampante)window.Stampante.stampa(nome);else{const t=document.title;document.title=nome;addEventListener('afterprint',()=>{document.title=t},{once:true});print()}}
-addEventListener('resize',()=>{if(kId)cartaVista()});
+addEventListener('resize',()=>{if(kId){cartaVista();cartaMiniPoi()}});
 const ACT={
  carta:i=>cartaApri(i),stampa:()=>cartaStampa(),
  rivedi:()=>{$('dSync').close();scrollTo(0,0);introVia();firma(apreNuovo.cloneNode(true))},
