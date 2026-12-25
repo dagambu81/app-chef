@@ -20,6 +20,8 @@
 <section id="spesa" hidden><form class="row bar" id="addShop"><input id="shopTxt" class="grow" placeholder="Es. 2 kg patate" aria-label="Cosa comprare"><button class="go">Aggiungi</button></form><div id="sOut"></div></section>
 </main>
 <datalist id="names"></datalist>
+<dialog id="dFin" aria-labelledby="zT" aria-describedby="zP"><div class="dl"><h2 id="zT"></h2><p id="zP"></p>
+<div class="scelta"><button class="go" id="zSi"></button><button id="zBasta">Finito, non lo ricompro</button><button data-a="close" autofocus>No, ce n'è ancora</button></div></div></dialog>
 <dialog id="dItem" aria-labelledby="iT"><form class="dl" id="fItem"><h2 id="iT"></h2>
 <label>Ingrediente<input id="iName" required maxlength="80" list="names" autocomplete="off"></label>
 <div class="row"><label class="grow">Quantità<input id="iQty" required inputmode="decimal"></label><label class="grow">Unità<select id="iUnit"><option>g</option><option>kg</option><option>ml</option><option>l</option><option>pz</option></select></label></div>

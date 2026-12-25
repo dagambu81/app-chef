@@ -136,6 +136,7 @@ $('rIng').oninput=prev;
 $('fItem').onsubmit=e=>{e.preventDefault();const q=num($('iQty').value),m=$('iMin').value.trim()?num($('iMin').value):0,n=$('iName').value.trim();
   if(!n||!(q>=0)||!(m>=0)){$('iErr').textContent='Controlla nome e quantità: servono numeri, per esempio 1,5.';return}
   const v={...(edit?D.items.get(edit):{}),name:n,qty:q,unit:$('iUnit').value,zone:$('iZone').value,exp:$('iExp').value,min:m};delete v.demo;
+  if(edit&&q===0&&D.items.get(edit)?.qty>0&&!e.sicuro){chiediFinito(edit,()=>$('fItem').onsubmit({preventDefault(){},sicuro:true}));return}
   const ops=[['items',edit||id(),v]];if(fromShop)ops.push(['shop',fromShop,null]);$('dItem').close();apply(ops,n+' salvato')};
 $('fRec').onsubmit=e=>{e.preventDefault();const s=Math.round(num($('rServ').value)),n=$('rName').value.trim(),t=$('rTime').value.trim()?Math.round(num($('rTime').value)):0,ing=lines($('rIng').value);
   if(!n||!(s>0)||!(t>=0)||!ing.length){$('rErr').textContent=!ing.length?'Aggiungi almeno un ingrediente.':'Controlla nome, porzioni e minuti.';return}
@@ -210,7 +211,16 @@ const ACT={
  unlink:()=>{CFG=null;err='';LS.set('chefCfg',null);$('dSync').close();status();toast('Scollegato. I dati restano su questo dispositivo')},
  demo:()=>apply(demo(),'Esempi caricati'),
  undemo:()=>apply(COLS.flatMap(c=>arr(c).filter(x=>x.demo).map(x=>[c,x.id,null])),'Esempi tolti')};
-function bump(i,s){const v=D.items.get(i);if(!v)return;const st={g:50,kg:.1,ml:50,l:.1,pz:1}[v.unit],q=Math.max(0,r3(v.qty+s*st));if(q===v.qty)return;if(q>0){apply([['items',i,{...v,qty:q}]]);return}const o=quantita({[i]:0});apply(o,v.name+(o[0][2]?' finito, aggiunto alla spesa':': partita finita, ne resta altra'))}
+function bump(i,s){const v=D.items.get(i);if(!v)return;const st={g:50,kg:.1,ml:50,l:.1,pz:1}[v.unit],q=Math.max(0,r3(v.qty+s*st));if(q===v.qty)return;if(q>0){apply([['items',i,{...v,qty:q}]]);return}
+  chiediFinito(i,()=>{const o=quantita({[i]:0});if(o.length)apply(o,v.name+(o.some(x=>x[1]===i&&x[2])?' finito, aggiunto alla spesa':': partita finita, ne resta altra'))})}
+/* conferma prima di portare a 0: evita che un tocco di troppo sposti il prodotto tra i finiti */
+function chiediFinito(i,si){const v=D.items.get(i),altre=arr('items').filter(x=>x.id!==i&&x.qty>0&&!expired(x)&&stesso(x,v));
+  $('zT').textContent=v.name+(altre.length?': partita finita?':': è finito?');
+  $('zP').textContent='Quantità attuale: '+nf(v.qty)+' '+v.unit+'. '+(altre.length?'Ne resta un\'altra partita da '+altre.map(x=>nf(x.qty)+' '+x.unit).join(' e ')+', quindi non va nella spesa.':'Se confermi, passa tra i Finiti e nella lista della spesa.');
+  $('zSi').textContent=altre.length?'Sì, partita finita':'Sì, mettilo nella spesa';$('zBasta').hidden=!!altre.length;
+  $('zSi').onclick=()=>{$('dFin').close();if(D.items.has(i))si()};
+  $('zBasta').onclick=()=>{$('dFin').close();$('dItem').close();if(D.items.has(i))apply([['items',i,null]],v.name+' tolto dalle scorte')};
+  $('dFin').showModal()}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;try{localStorage.chefTab=tab}catch{}render();scrollTo(0,0);return}
   const b=e.target.closest('[data-a]');if(!b)return;ACT[b.dataset.a](b.dataset.id,b)});
 

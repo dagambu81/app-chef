@@ -112,3 +112,6 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
 .finiti .it{background:none;border:1px dashed var(--line)}
 .finiti h2,.finiti .nm{color:var(--mut)}
 .finiti .row{gap:4px}.finiti .row .go{padding-inline:12px}.finiti .row .txt{padding-inline:4px}
+#dFin{width:min(460px,calc(100vw - 20px))}
+.scelta{display:grid;gap:10px;margin-top:6px}.scelta button{min-height:54px}
+#dFin .scelta button:not(.go){background:var(--soft)}
