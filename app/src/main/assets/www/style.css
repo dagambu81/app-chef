@@ -226,13 +226,6 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
 /* ==== menu per il cliente ==== */
 @font-face{font-family:MHanken;font-weight:400;src:url(menu-hanken.woff) format("woff")}
 @font-face{font-family:MHanken;font-weight:600;src:url(menu-hanken-m.woff) format("woff")}
-@font-face{font-family:MBodoni;font-weight:500;src:url(menu-bodoni.woff) format("woff")}
-@font-face{font-family:MBodoni;font-weight:500;font-style:italic;src:url(menu-bodoni-i.woff) format("woff")}
-@font-face{font-family:MRiviera;font-weight:400;src:url(menu-riviera.woff) format("woff")}
-@font-face{font-family:MNews;font-weight:400;src:url(menu-news.woff) format("woff")}
-@font-face{font-family:MNews;font-weight:400;font-style:italic;src:url(menu-news-i.woff) format("woff")}
-@font-face{font-family:MJost;font-weight:400;src:url(menu-jost.woff) format("woff")}
-@font-face{font-family:MJost;font-weight:600;src:url(menu-jost-m.woff) format("woff")}
 #dCarta{width:min(1180px,calc(100vw - 20px))}
 #kGrid{display:grid;gap:22px;align-items:start}#kForm{display:grid;gap:16px}
 #kPia{display:grid;gap:14px}.kp{display:grid;gap:6px;padding-bottom:14px;border-bottom:1px solid var(--line)}
@@ -251,31 +244,6 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
 .foglio .pia{break-inside:avoid}
 .foglio .alg{font-size:max(.8em,11px);color:var(--mut2);line-height:1.32}
 .foglio .avv{flex:none;font-size:12.5px;color:var(--mut2);line-height:1.35}
-/* San Lorenzo: le fasce bianche e nere della cattedrale di Genova, una per portata */
-.m-lorenzo{--car:#fbfbf9;--ink2:#1f2326;--mut2:#565c60;font-family:MBodoni,Didot,"Times New Roman",serif}
-.m-lorenzo .testa{padding:15mm var(--mx) 9mm;display:flex;align-items:flex-end;justify-content:space-between;gap:10mm}
-.m-lorenzo .fir{flex:none;margin-left:-1mm}
-.m-lorenzo .tit{text-align:right;padding-bottom:2.5mm}.m-lorenzo h1{font-size:23px;line-height:1.15}.m-lorenzo .quando{font:400 13px/1.4 MHanken,sans-serif;color:var(--mut2);margin-top:1mm}
-.m-lorenzo .corpo{display:flex;flex-direction:column}
-.m-lorenzo section{flex:1 0 auto;display:grid;grid-template-columns:44mm minmax(0,1fr);gap:0 9mm;align-items:center;padding:1.15em var(--mx)}
-.m-lorenzo section:nth-child(odd){background:#1f2326;color:#fbfbf9;--mut2:#c3c8ca}
-.m-lorenzo h2{overflow-wrap:normal;font-size:min(1.95em,35px);font-style:italic;line-height:1.1}.m-lorenzo h2:empty{display:block}
-.m-lorenzo .piatti{display:grid;gap:1em}
-.m-lorenzo h3{font-size:1.42em;line-height:1.2}
-.m-lorenzo .des{font-style:italic;font-size:1.02em;line-height:1.3;margin-top:.1em}
-.m-lorenzo .alg{font-family:MHanken,sans-serif;margin-top:.35em}
-.m-lorenzo .avv{font-family:MHanken,sans-serif;padding:7mm var(--mx) 9mm}
-/* Riviera: la palazzata sul mare in basso, sopra le portate su due colonne */
-.m-riviera{--car:#fbfaf6;--ink2:#123c56;--mut2:#516675;font-family:MRiviera,Georgia,serif}
-.m-riviera .dec{height:100%}
-.m-riviera .testa{padding-top:15mm;display:flex;flex-direction:column;align-items:center;text-align:center}
-.m-riviera .fir{width:92mm}.m-riviera h1{font-size:24px;line-height:1.15;margin-top:3mm}.m-riviera .quando{font:400 14px/1.4 MHanken,sans-serif;color:var(--mut2);margin-top:.8mm}
-.m-riviera .corpo{padding:9mm 24mm 0;margin-bottom:65mm;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.7em 14mm;align-content:safe center}
-.m-riviera h2{font-size:1.62em;line-height:1.1;color:#b2503c;margin-bottom:.5em}
-.m-riviera .piatti{display:grid;gap:.75em}
-.m-riviera h3{font-size:1.24em;line-height:1.24}
-.m-riviera :is(.des,.alg,.avv){font-family:MHanken,sans-serif}.m-riviera .des{font-size:.94em;margin-top:.2em}.m-riviera .alg{margin-top:.2em}
-.m-riviera .avv{position:absolute;left:22mm;right:22mm;bottom:4.5mm;text-align:center;color:#e6eef2}
 /* Ardesia: la pietra scura di Lavagna, piatto a sinistra e allergeni a destra */
 .m-ardesia{--car:#2a3236;--ink2:#f3f5f4;--mut2:#b9c4c6;--mx:22mm;font-family:MHanken,"Segoe UI",sans-serif}
 .m-ardesia .dec{height:100%}
@@ -290,26 +258,6 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
 .m-ardesia .alg{grid-column:2;grid-row:1/span 2}
 .m-ardesia .pia:not(:has(.alg)){grid-template-columns:1fr}
 .m-ardesia .avv{padding:6mm var(--mx) 14mm}
-/* Basilico: un ramo che entra dal bordo, testo a bandiera */
-.m-basilico{--car:#fbfcf7;--ink2:#1d3a22;--mut2:#54684f;font-family:MNews,Georgia,serif}
-.m-basilico .dec{height:100%}
-.m-basilico .testa{padding:20mm 0 0 22mm}.m-basilico .fir{width:90mm;margin-left:-1.5mm}
-.m-basilico h1{font-size:27px;line-height:1.15;margin-top:5mm}.m-basilico .quando{font-size:16px;font-style:italic;color:var(--mut2);margin-top:.6mm}
-.m-basilico .corpo{padding:9mm 0 0 22mm;width:134mm;display:flex;flex-direction:column;gap:1.55em}
-.m-basilico h2{font-style:italic;font-size:1.3em;line-height:1.1;color:#3f7a3b;margin-bottom:.5em}
-.m-basilico .piatti{display:grid;gap:.8em}
-.m-basilico h3{font-size:1.46em;line-height:1.16}.m-basilico .des{font-style:italic;font-size:1.06em;line-height:1.28}
-.m-basilico .alg{font-family:MHanken,sans-serif;margin-top:.2em}
-.m-basilico .avv{padding:4mm 0 14mm 22mm;width:100mm;font-family:MHanken,sans-serif}
-/* Risseu: il mosaico di ciottoli dei sagrati liguri */
-.m-risseu{--ink2:#25282b;--mut2:#5c6063;font-family:MJost,"Century Gothic",sans-serif;text-align:center}
-.m-risseu .testa{padding-top:56mm;display:flex;flex-direction:column;align-items:center}.m-risseu .fir{width:92mm}
-.m-risseu h1{font-size:23px;line-height:1.2;margin-top:1.5mm}.m-risseu .quando{font-size:15px;color:var(--mut2);margin-top:.5mm}
-.m-risseu .corpo{padding:7mm 26mm 0;display:flex;flex-direction:column;justify-content:space-evenly;gap:1.25em}
-.m-risseu h2{color:#8c6414;font-weight:600;font-size:1.08em;margin-bottom:.45em}
-.m-risseu .piatti{display:grid;gap:.72em}
-.m-risseu h3{font-size:1.42em;line-height:1.2}.m-risseu .des{font-size:1.02em;line-height:1.3}.m-risseu .alg{margin-top:.12em}
-.m-risseu .avv{padding:5mm 26mm 12mm}
 #stampa{display:none}
 @page{size:A4;margin:0}
 #kT:focus{outline:0;box-shadow:none}

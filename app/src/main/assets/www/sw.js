@@ -1,5 +1,5 @@
 /* Solo versione PC: rete prima, copia locale se offline */
-const C='app-chef',F=['./','index.html','style.css','app.js','sync.js','foto.js','intro.js','firma.js','carta.js','menu-bodoni-i.woff','menu-bodoni.woff','menu-hanken-m.woff','menu-hanken.woff','menu-jost-m.woff','menu-jost.woff','menu-news-i.woff','menu-news.woff','menu-riviera.woff','build.js','manifest.json','icon-192.png','icon-512.png'];
+const C='app-chef',F=['./','index.html','style.css','app.js','sync.js','foto.js','intro.js','firma.js','carta.js','menu-hanken-m.woff','menu-hanken.woff','build.js','manifest.json','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(f=>new Request(f,{cache:'reload'})))))});
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;
