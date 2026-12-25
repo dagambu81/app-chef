@@ -31,7 +31,7 @@ async function sincronizza(cfg,locale,ricevi){await verifica(cfg);
     else if(r.status!==404)throw errore(r);
     ricevi(rem);const out=scrivi(unisci(locale(),rem));
     if(testo&&out===scrivi(rem))return;
-    const w=await gh(cfg,'/contents/'+FILE,{method:'PUT',body:JSON.stringify({message:'Dati Lo Chèf Bry App',content:b64(out),...(sha?{sha}:{})})});
+    const w=await gh(cfg,'/contents/'+FILE,{method:'PUT',body:JSON.stringify({message:'Dati Lo Chèf Bry',content:b64(out),...(sha?{sha}:{})})});
     if(w.ok)return;if(w.status!==409&&w.status!==422)throw errore(w);
     await new Promise(f=>setTimeout(f,300*(n+1)+Math.random()*300))}
   throw Error('GitHub è occupato: riprovo fra poco')}

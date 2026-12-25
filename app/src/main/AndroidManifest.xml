@@ -4,7 +4,7 @@
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
-        android:label="Lo Chèf Bry App"
+        android:label="Lo Chèf Bry"
         android:theme="@style/Tema"
         android:usesCleartextTraffic="false">
         <activity
