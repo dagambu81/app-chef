@@ -57,8 +57,8 @@ public class StampaTest {
         js(clic + "('#ask button.go')");
         js(clic + "('[data-a=saveMenu]')");
         js(clic + "('[data-a=carta]')");
-        js(clic + "('#kTema input[value=s]')");
-        attendi("String(document.querySelectorAll('#kCarta .pia').length)+document.fonts.check('16px MenuCB')", "true");
+        js(clic + "('#kMini input[value=ardesia]')");
+        attendi("String(document.querySelectorAll('#kCarta .pia').length)+document.fonts.check('16px MHanken')", "true");
         js(clic + "('[data-a=stampa]')");
         PrintJob p = null;
         for (int n = 0; n < 30 && p == null; n++) {
