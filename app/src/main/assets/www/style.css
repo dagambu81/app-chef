@@ -115,3 +115,7 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
 #dFin{width:min(460px,calc(100vw - 20px))}
 .scelta{display:grid;gap:10px;margin-top:6px}.scelta button{min-height:54px}
 #dFin .scelta button:not(.go){background:var(--soft)}
+.avviso{background:var(--soft);border-radius:14px;padding:10px 14px;margin-bottom:20px}.avviso button{background:var(--bg)}
+.dish .row{margin-top:6px}.dish .row button{font-size:15px}
+#aDub{margin:0;padding-left:20px}#aDub:empty{display:none}#aIng{font-size:17px}#aIng li{padding:5px 0}
+@media(min-width:700px){#aIng{display:grid;grid-template-columns:1fr 1fr;column-gap:28px}}

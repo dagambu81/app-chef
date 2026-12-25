@@ -20,6 +20,12 @@
 <section id="spesa" hidden><form class="row bar" id="addShop"><input id="shopTxt" class="grow" placeholder="Es. 2 kg patate" aria-label="Cosa comprare"><button class="go">Aggiungi</button></form><div id="sOut"></div></section>
 </main>
 <datalist id="names"></datalist>
+<dialog id="dAll" aria-labelledby="aT"><div class="dl"><p class="mut" id="aN"></p><h2 id="aT"></h2>
+<ul class="ing" id="aIng"></ul>
+<fieldset class="chips" id="aAll"><legend>Allergeni segnati: tocca per correggere</legend></fieldset>
+<ul id="aDub" class="hot" role="status"></ul>
+<p class="mut">Controlla anche le etichette dei prodotti già pronti: brodi, insaccati, paste e salse possono contenere altri allergeni.</p>
+<div class="row foot"><button class="go" data-a="aSi">Confermo</button><button data-a="aSalta">Salta</button><button data-a="aPrima" id="aPrima">Indietro</button><span class="grow"></span><button data-a="close">Chiudi</button></div></div></dialog>
 <dialog id="dFin" aria-labelledby="zT" aria-describedby="zP"><div class="dl"><h2 id="zT"></h2><p id="zP"></p>
 <div class="scelta"><button class="go" id="zSi"></button><button id="zBasta">Finito, non lo ricompro</button><button data-a="close" autofocus>No, ce n'è ancora</button></div></div></dialog>
 <dialog id="dItem" aria-labelledby="iT"><form class="dl" id="fItem"><h2 id="iT"></h2>
