@@ -109,3 +109,6 @@ button:disabled{opacity:.5;cursor:default}
 summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
 #rGrid{display:grid;gap:14px}
 @media(min-width:760px){#dRec.larga{width:min(1080px,calc(100vw - 20px))}.larga #rGrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}.larga #rIng{min-height:340px}}
+.finiti .it{background:none;border:1px dashed var(--line)}
+.finiti h2,.finiti .nm{color:var(--mut)}
+.finiti .row{gap:4px}.finiti .row .go{padding-inline:12px}.finiti .row .txt{padding-inline:4px}
