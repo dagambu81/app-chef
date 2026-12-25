@@ -148,3 +148,71 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
 .va svg{animation:svela .12s reverse both}
 @keyframes vola{to{transform:translate(var(--x),var(--y)) rotate(0) scale(var(--s))}}
 @keyframes svela{from{opacity:1}to{opacity:0}}
+
+/* ==== stili delle schede: A rilievo, B porcellana, C vetro e oro, 0 semplice ==== */
+[data-stile="0"] .bollo{display:none}
+:root:not([data-stile="0"]){--t:#4d675d}
+:root:not([data-stile="0"]) .it{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 12px;padding:14px;border-radius:20px;align-content:space-between}
+:root:not([data-stile="0"]) .it .step,:root:not([data-stile="0"]) .it .row{grid-column:1/-1}
+:root:not([data-stile="0"]) .it .nm small{display:table;margin-top:5px;padding:2px 10px;border-radius:12px;background:#0b5d4b17;color:var(--ink);font-size:13px}
+:root:not([data-stile="0"]) .it .nm small.hot{background:#b32d181f;color:var(--hot)}
+:root:not([data-stile="0"]) .rc{border-radius:20px;grid-template-columns:auto minmax(0,1fr);column-gap:12px;align-content:start}
+:root:not([data-stile="0"]) .rc .bollo{grid-row:1/3}:root:not([data-stile="0"]) .rc>.cov,:root:not([data-stile="0"]) .rc>.cov+*{grid-column:1/-1}:root:not([data-stile="0"]) .rc>.mut:nth-child(2){align-self:end}
+.bollo{--c:#4d675d;width:46px;height:46px;border-radius:15px;display:grid;place-items:center;color:#fff;background:var(--c)}
+.t-pesce{--c:#2b6c9c}.t-carne{--c:#a8432f}.t-uova{--c:#b37a14}.t-latte{--c:#a5801f}.t-frutta{--c:#bf5516}.t-verdura{--c:#3a7a2b}.t-grano{--c:#8d6230}.t-liquidi{--c:#73406f}
+.c-0{--c:#a5801f}.c-1{--c:#bf5516}.c-2{--c:#a8432f}.c-3{--c:#2b6c9c}.c-4{--c:#3a7a2b}.c-5{--c:#73406f}
+.it,.rc,.step button,.scelte button,button.go,nav button{transition:transform .16s,box-shadow .16s}
+/* ---- A. Rilievo ---- */
+[data-stile=A]{--o:16 50 38;--alto:light-dark(#ffffff,#1d4336);--basso:light-dark(#eef6f1,#14332a);--filo:light-dark(#ffffff,#ffffff24)}
+[data-stile=A] header{background:linear-gradient(180deg,#0f6f5a,#0a5342);box-shadow:0 10px 24px -10px rgb(var(--o)/.55);position:relative}
+[data-stile=A] :is(.it,.rc,.ask,.scelte button,.empty){background:linear-gradient(180deg,var(--alto),var(--basso));box-shadow:inset 0 1px 0 var(--filo),0 1px 2px rgb(var(--o)/.16),0 8px 16px -6px rgb(var(--o)/.24),0 22px 34px -18px rgb(var(--o)/.34)}
+[data-stile=A] :is(.it,.rc):hover{transform:translateY(-3px)}[data-stile=A] .rc:active{transform:scale(.985)}
+[data-stile=A] .bollo{background:linear-gradient(160deg,color-mix(in srgb,var(--c) 72%,#fff),var(--c) 55%,color-mix(in srgb,var(--c) 82%,#000));box-shadow:inset 0 1px 0 #ffffff80,0 5px 10px -3px color-mix(in srgb,var(--c) 70%,#0000)}
+[data-stile=A] .step button{background:linear-gradient(180deg,var(--alto),light-dark(#d9e9e0,#0f2a22));box-shadow:inset 0 1px 0 var(--filo),0 3px 0 light-dark(#b3cfc1,#081a14),0 6px 10px -4px rgb(var(--o)/.4)}
+[data-stile=A] button.go{background:linear-gradient(180deg,#dcff74,#b9e63c);box-shadow:inset 0 1px 0 #ffffffb0,0 3px 0 #8fb52a,0 8px 14px -5px rgb(var(--o)/.45)}
+[data-stile=A] :is(.step button,button.go):active{transform:translateY(3px);box-shadow:inset 0 1px 0 #ffffff60,0 0 0 #0000,0 2px 4px rgb(var(--o)/.3)}
+[data-stile=A] .scelte [aria-pressed=true]{background:linear-gradient(180deg,#0f6f5a,#0a5342);box-shadow:inset 0 3px 7px #00000055,inset 0 -1px 0 #ffffff24}
+[data-stile=A] .shelf{border-bottom:0;padding-bottom:30px;position:relative}
+[data-stile=A] :is(input,select,textarea){box-shadow:inset 0 2px 5px rgb(var(--o)/.13)}
+/* ---- B. Porcellana ---- */
+[data-stile=B]{--p:light-dark(#dcebe2,#10291f);--su:light-dark(#ffffffd9,#ffffff14);--giu:light-dark(#9dbfac,#030d09);--soft:var(--p)}
+[data-stile=B] :is(.it,.rc,.ask,.scelte button,.empty,.step button,input,select){background:var(--p);border:0}
+[data-stile=B]{--bg:var(--p)}
+[data-stile=B] :is(.it,.rc,.ask,.scelte button,.empty){box-shadow:-7px -7px 14px var(--su),8px 8px 18px var(--giu)}
+[data-stile=B] .grid{gap:22px}
+[data-stile=B] .step button{box-shadow:-4px -4px 8px var(--su),4px 4px 9px var(--giu);border-radius:50%;height:46px;width:46px}
+[data-stile=B] :is(.step button:active,.scelte [aria-pressed=true],input,select){box-shadow:inset 4px 4px 9px var(--giu),inset -4px -4px 8px var(--su)}
+[data-stile=B] .scelte [aria-pressed=true]{color:light-dark(#0b5d4b,#c8f250);background:var(--p)}
+[data-stile=B] .bollo{border-radius:50%;background:var(--p);color:light-dark(var(--c),color-mix(in srgb,var(--c) 55%,#fff));box-shadow:inset 3px 3px 7px var(--giu),inset -3px -3px 6px var(--su)}
+[data-stile=B] .shelf{border-bottom:0;padding-bottom:26px}
+[data-stile=B] button.go{box-shadow:-4px -4px 9px var(--su),5px 5px 11px var(--giu)}
+/* ---- C. Vetro e oro ---- */
+[data-stile=C]{color-scheme:dark!important;--bg:#0c3a2f;--ink:#f1f8f4;--mut:#bcd9cc;--soft:#ffffff17;--line:#ffffff33;--hot:#ffb3a3;--field:#0a4a3b}
+[data-stile=C]{background:#082a22}[data-stile=C] body{background:none}
+[data-stile=C] body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(900px 600px at 85% 12%,#1a7a62,#0000),radial-gradient(800px 700px at 5% 75%,#125243,#0000),#082a22}
+[data-stile=C] header{background:linear-gradient(180deg,#041a14,#06251ecc)}[data-stile=C] nav button[aria-current=page]{background:#ffffff1c;color:#f6dd8c;box-shadow:inset 0 2px 0 #e6c25a}
+[data-stile=C] :is(.it,.rc,.ask,.scelte button,.empty){background:linear-gradient(145deg,#ffffff38,#ffffff12 45%,#ffffff1c);box-shadow:inset 0 0 0 1px #ffffff2e,inset 0 1px 0 #ffffff80,0 18px 34px -14px #00100bcc}
+[data-stile=C] :is(.it,.rc):hover{transform:translateY(-3px);box-shadow:inset 0 0 0 1px #e6c25a99,inset 0 1px 0 #fff3c4,0 24px 40px -14px #00100be0}
+[data-stile=C] .bollo{background:linear-gradient(160deg,#fbeeb4,#d9ac3c);color:#0a3a2e;box-shadow:inset 0 1px 0 #fff,0 6px 12px -4px #000a}
+[data-stile=C] .step button{background:#ffffff24;box-shadow:inset 0 1px 0 #ffffff5c,0 6px 12px -6px #000b}[data-stile=C] .step button:active{transform:translateY(2px)}
+[data-stile=C] .scelte [aria-pressed=true]{background:linear-gradient(160deg,#fbeeb4,#d9ac3c);color:#0a3a2e}
+[data-stile=C] :is(input,select,textarea){background:#04211a99;border-color:#ffffff33}[data-stile=C] option{background:#0c3a2f}
+[data-stile=C] .shelf{border-bottom-color:#ffffff1f}[data-stile=C] .it .nm small{background:#ffffff1f!important}[data-stile=C] .it .nm small.hot{background:#ff7a5c33!important}
+[data-stile=C] .cov i{background:#e6c25a!important}[data-stile=C] .chips label:has(:checked){background:linear-gradient(160deg,#fbeeb4,#d9ac3c);color:#0a3a2e;border-color:#e6c25a}
+[data-stile=C] .np.si,[data-stile=C] #ask button[data-a=aMano],[data-stile=C] .avviso button{background:#ffffff1f}[data-stile=C] .chips label{background:#ffffff12}
+/* i finiti restano spenti in ogni stile */
+[data-stile] .finiti .it{background:none!important;box-shadow:none!important;transform:none!important}
+.finiti .bollo{filter:grayscale(1);opacity:.55}
+/* voci di spesa e finestre */
+:is([data-stile=A],[data-stile=C]) dialog{box-shadow:0 30px 70px -20px #000a}
+[data-stile=B] .np button,[data-stile=B] #ask button[data-a=aMano]{box-shadow:-3px -3px 7px var(--su),4px 4px 8px var(--giu)}[data-stile=B] .np.si{background:none}
+[data-stile=B] .chips label:has(:checked){box-shadow:inset 0 2px 6px #0006}
+[data-stile=B] :is(main,dialog) button:not(.txt,.nm,.go,.rc,.via,.scelte *){background:var(--p);box-shadow:-3px -3px 7px var(--su),4px 4px 9px var(--giu)}
+[data-stile=B] :is(main,dialog) button:not(.txt,.nm,.go,.rc,.via,.scelte *):active{box-shadow:inset 3px 3px 7px var(--giu),inset -3px -3px 6px var(--su)}
+[data-stile=B] .finiti .it{border:1px dashed var(--line)}
+[data-stile=B] dialog{outline:1px solid light-dark(#0000,#ffffff2b)}
+[data-stile=B] .avviso{box-shadow:inset 3px 3px 7px var(--giu),inset -3px -3px 6px var(--su)}
+[data-stile=A] :is(.sp,.mn,.dish,.avviso,.foot,.scelta,.row) button:not(.txt,.nm,.go,.via,.step *,.np *){background:linear-gradient(180deg,var(--alto),light-dark(#e3f0e8,#143329));box-shadow:inset 0 1px 0 var(--filo),0 2px 0 light-dark(#b3cfc1,#081a14),0 5px 9px -5px rgb(var(--o)/.45)}
+[data-stile=A] :is(.sp,.mn,.dish,.avviso,.foot,.scelta,.row) button:not(.txt,.nm,.go,.via,.step *,.np *):active{transform:translateY(2px);box-shadow:inset 0 1px 0 var(--filo)}
+[data-stile=A] header #sBtn{box-shadow:inset 0 1px 0 #ffffff40,0 2px 0 #06382c}
+[data-stile=B] .finiti .it{padding:12px 8px}
