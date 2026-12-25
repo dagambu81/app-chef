@@ -131,3 +131,5 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
 .np button{width:44px;padding:0;font-size:21px;background:var(--bg);color:var(--ink)}.np.si button{background:var(--soft)}
 .np b{min-width:22px;text-align:center;font-size:19px}
 .gr{font-size:21px;margin:22px 0 0}h2+.gr{margin-top:14px}.az{padding-top:6px!important}.dish select{margin-top:0}
+#dConf{width:min(480px,calc(100vw - 20px))}#cP{display:grid;gap:8px}#cP:empty{display:none}
+#dConf .scelta button:not(.go){background:var(--soft)}#dConf .scelta .via{background:#a3260f!important;color:#fff}

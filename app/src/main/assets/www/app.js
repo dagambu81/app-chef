@@ -191,7 +191,8 @@ $('fRec').onsubmit=e=>{e.preventDefault();const s=Math.round(num($('rServ').valu
   if(!$('rConfF').hidden&&!$('rConf').checked){$('rErr').textContent='Confronta le dosi con la foto e spunta la casella.';return}
   $('dRec').close();apply([['recipes',edit||id(),{name:n,course:$('rCourse').value,serv:s,time:t,ing,steps:$('rSteps').value.trim(),all:picked('rAll'),ok:$('rOk').checked}]],n+' salvata')};
 for(const d of document.querySelectorAll('dialog'))d.addEventListener('close',()=>{if(d.id==='dItem')fromShop=null;if(d.id==='dView')view=null;if(d.id==='dFoto')fotoFine()});
-$('ask').onsubmit=e=>{e.preventDefault();propose()};
+$('ask').onsubmit=e=>{e.preventDefault();seBozza(()=>propose())};
+function togli(d){const p=prop;conferma('Togliere '+d.x.r.name+' dal menu?',['La ricetta resta nel ricettario.'],'Sì, togli',()=>{if(prop===p){p.dishes=p.dishes.filter(x=>x!==d);render()}})}
 $('pOut').onchange=e=>{const t=e.target;if(t.id==='psNuovo'){const r=D.recipes.get(t.value);if(!r)return;const c=portata(r),v=prop.dishes.find(d=>d.course===c&&!d.x);if(v)v.id=t.value;else nuovoPosto(c,{id:t.value})}
   else if(t.dataset.i){const d=prop.dishes[t.dataset.i];d.id=t.value||null;if(!t.value)prop.dishes.splice(t.dataset.i,1,{course:d.course,skip:0})}render()};
 /* coperti, data e allergeni valgono subito anche per il menu aperto */
@@ -248,30 +249,41 @@ const ACT={
  newItem:()=>openItem(),editItem:i=>openItem(i),ricarica:i=>openItem(i,{qty:'',exp:''}),
  basta:i=>{const v=D.items.get(i);if(v)apply(arr('items').filter(x=>finito(x)&&stesso(x,v)).map(x=>['items',x.id,null]),v.name+' tolto da scorte e spesa')},
  newRec:()=>openRec(),editRec:i=>{$('dView').close();openRec(i)},close:(i,b)=>b.closest('dialog').close(),
- delItem:()=>{const n=D.items.get(edit)?.name;$('dItem').close();apply([['items',edit,null]],n+' eliminato')},
- delRec:()=>{const n=D.recipes.get(edit)?.name;$('dRec').close();apply([['recipes',edit,null]],n+' eliminata')},
+ delItem:()=>{const e=edit,n=D.items.get(e)?.name;conferma('Eliminare '+n+'?',['Sparisce dalle scorte.'],'Sì, elimina',()=>{$('dItem').close();if(D.items.has(e))apply([['items',e,null]],n+' eliminato')})},
+ delRec:()=>{const e=edit,n=D.recipes.get(e)?.name,u=planned().filter(m=>m.dishes.some(d=>d.id===e)).length;conferma('Eliminare la ricetta '+n+'?',['Sparisce dal ricettario.',u?(u===1?'È usata in un menu salvato':'È usata in '+u+' menu salvati')+': i suoi ingredienti usciranno dalla spesa.':''],'Sì, elimina',()=>{$('dRec').close();if(D.recipes.has(e))apply([['recipes',e,null]],n+' eliminata')})},
  inc:i=>bump(i,1),dec:i=>bump(i,-1),view:(i,b)=>showView(i,+b.dataset.g||D.recipes.get(i).serv),vg:n=>showView(view.i,Math.max(1,view.g+ +n)),
  swap:i=>{const d=prop.dishes[i];if(d.id)d.id=null;else d.skip++;render()},
  nPiu:c=>{if(prop)nuovoPosto(c);else nPort[c]=Math.min(12,nPort[c]+1);render();document.querySelector(`[data-a=nPiu][data-id="${c}"]`)?.focus()},
- nMeno:c=>{if(!prop)nPort[c]=Math.max(0,nPort[c]-1);else{const p=prop,prima=[...p.dishes],l=prima.filter(d=>d.course===c),d=l.findLast(d=>!d.x)||l.findLast(d=>!d.id)||l.at(-1);if(d){p.dishes=prima.filter(x=>x!==d);if(d.id)toast(d.x.r.name+' tolto dal menu',()=>{if(prop===p){p.dishes=prima;render()}})}}render()},
- aMano:()=>propose(true),viaPiatto:i=>{prop.dishes.splice(i,1);render()},viaBozza:()=>{prop=null;bozza();render()},
- modMenu:i=>{const m=D.menus.get(i);prop={guests:m.guests,date:m.date,av:m.av||[],man:true,mid:i,dishes:m.dishes.filter(d=>D.recipes.has(d.id)).map(d=>({course:d.course,skip:0,id:d.id}))};campiMenu();render();$('pOut').scrollIntoView({block:'start'})},
- saveMenu:()=>{const mid=prop.mid&&D.menus.has(prop.mid)?prop.mid:id(),m={date:prop.date,guests:prop.guests,done:false,av:prop.av,dishes:prop.dishes.filter(d=>d.x).map(d=>({id:d.x.r.id,name:d.x.r.name,course:d.course}))};prop=null;bozza();apply([['menus',mid,m]],'Menu salvato, la spesa è aggiornata')},
- delMenu:i=>apply([['menus',i,null]],'Menu eliminato'),
- cook:i=>{const m=D.menus.get(i),ops=[['menus',i,{...m,done:true}]],short=[],nq={};
-  for(const n of menuNeeds(m)){let q=n.q;for(const it of arr('items').filter(x=>!expired(x)&&x.qty>0&&key(x.name)===n.k&&BASE[x.unit][0]===n.d).sort((a,b)=>(a.exp||'9')<(b.exp||'9')?-1:1)){if(q<=.01)break;const f=BASE[it.unit][1],use=Math.min(q,it.qty*f),left=r3(it.qty-use/f);q-=use;nq[it.id]=left}if(q>.01)short.push(n.name)}
-  ops.push(...quantita(nq));
-  apply(ops,'Scorte aggiornate'+(short.length?'. Non bastavano: '+short.join(', '):''))},
+ nMeno:c=>{if(!prop)nPort[c]=Math.max(0,nPort[c]-1);else{const p=prop,prima=[...p.dishes],l=prima.filter(d=>d.course===c),d=l.findLast(d=>!d.x)||l.findLast(d=>!d.id)||l.at(-1);if(d?.id){togli(d);return}if(d)p.dishes=prima.filter(x=>x!==d)}render()},
+ aMano:()=>seBozza(()=>propose(true)),viaPiatto:i=>{const d=prop.dishes[i];if(d.x)togli(d);else{prop.dishes.splice(i,1);render()}},
+ viaBozza:()=>{const via=()=>{prop=null;bozza();render()},n=prop.dishes.filter(d=>d.x).length;if(!n&&!prop.mid)via();else if(prop.mid)conferma('Annullare le modifiche?',['Il menu salvato resta com\'era prima.'],'Sì, annulla le modifiche',via);else conferma('Scartare questo menu?',['Non è ancora salvato: '+(n===1?'il piatto scelto andrà perso.':'i '+n+' piatti scelti andranno persi.')],'Sì, scarta',via)},
+ modMenu:i=>seBozza(()=>{const m=D.menus.get(i);if(!m)return;prop={guests:m.guests,date:m.date,av:m.av||[],man:true,mid:i,dishes:m.dishes.filter(d=>D.recipes.has(d.id)).map(d=>({course:d.course,skip:0,id:d.id}))};campiMenu();render();$('pOut').scrollIntoView({block:'start'})}),
+ saveMenu:()=>{const mid=prop.mid&&D.menus.has(prop.mid)?prop.mid:id(),m={date:prop.date,guests:prop.guests,done:false,av:prop.av,dishes:prop.dishes.filter(d=>d.x).map(d=>({id:d.x.r.id,name:d.x.r.name,course:d.course}))},fai=()=>{prop=null;bozza();apply([['menus',mid,m]],'Menu salvato, la spesa è aggiornata')};
+  if(prop.mid===mid)conferma('Salvare le modifiche?',['Sostituisce il menu salvato: '+chi(D.menus.get(mid))+'.','Diventa: '+chi(m)+'.'],'Sì, salva',fai,false);else fai()},
+ delMenu:i=>{const m=D.menus.get(i);conferma('Eliminare questo menu?',[chi(m)+'.',m.done?'È già stato cucinato: le scorte non cambiano.':'I suoi ingredienti usciranno dalla spesa.'],'Sì, elimina',()=>{if(D.menus.has(i)){if(prop?.mid===i){prop=null;bozza()}apply([['menus',i,null]],'Menu eliminato')}})},
+ cook:i=>{const m=D.menus.get(i),c=cotto(m),fin=c.ops.filter(o=>o[2]&&finito(o[2])).map(o=>o[2].name);
+  conferma('Hai cucinato questo menu?',[chi(m)+'.',c.tocca?'Vengono scalate le scorte di '+(c.tocca===1?'1 prodotto':c.tocca+' prodotti')+'.':'Nessuna scorta da scalare.',fin.length?'Finiranno: '+fin.join(', ')+'.':'',c.short.length?'Non bastano: '+c.short.join(', ')+'.':''],'Sì, scala le scorte',()=>{const m=D.menus.get(i);if(!m||m.done)return;const c=cotto(m);if(prop?.mid===i){prop=null;bozza()}
+    apply([['menus',i,{...m,done:true}],...c.ops],'Scorte aggiornate'+(c.short.length?'. Non bastavano: '+c.short.join(', '):''))},false)},
  bought:i=>{const x=shopList()[i],big=x.q>=1000&&x.d!=='pz',o=arr('items').find(y=>key(y.name)===x.k);openItem(x.fin||null,x.q?{qty:r3(big?x.q/1000:x.d==='pz'?Math.ceil(x.q-.01):Math.ceil(x.q)),unit:big?(x.d==='g'?'kg':'l'):x.d,exp:'',...(x.fin?cambioMin(x.fin,big?(x.d==='g'?'kg':'l'):x.d):{name:x.name,zone:o?.zone||'Frigo'})}:{qty:'',exp:''})},
  boughtM:i=>{const x=D.shop.get(i),f=arr('items').find(y=>finito(y)&&key(y.name)===key(x.name)&&(!x.qty||BASE[y.unit][0]===(BASE[x.unit]||BASE.pz)[0]));if(f)openItem(f.id,{exp:'',qty:x.qty||'',...(x.qty?{unit:x.unit,...cambioMin(f.id,x.unit)}:{})});else openItem(null,{name:x.name,qty:x.qty||'',unit:x.unit==='cl'?'ml':x.unit||'pz',...(x.unit==='cl'?{qty:x.qty*10}:{})});fromShop=i},
- delShop:i=>apply([['shop',i,null]],'Tolto dalla lista'),
+ delShop:i=>{const n=D.shop.get(i).name;conferma('Togliere '+n+' dalla spesa?',[],'Sì, togli',()=>{if(D.shop.has(i))apply([['shop',i,null]],'Tolto dalla lista')})},
  copy:async()=>{const t=[...shopList().map(x=>x.name+(x.q?' '+fmt(x.q,x.d):'')),...arr('shop').map(x=>x.name+(x.qty?' '+nf(x.qty)+' '+x.unit:''))].join('\n');try{await navigator.clipboard.writeText(t);toast('Lista copiata')}catch{toast('Copia non riuscita')}},
  sync:()=>{$('sRepo').value=CFG?.repo||'';$('sTok').value='';$('sTok').placeholder=CFG?'Già salvato, scrivi solo per cambiarlo':'github_pat_…';$('sErr').textContent=err;$('sOff').hidden=!CFG;$('sGo').textContent=CFG?'Salva e sincronizza':'Collega';$('ver').textContent='Versione '+(BUILD.n||'di prova');$('dSync').showModal()},
  unlink:()=>{CFG=null;err='';LS.set('chefCfg',null);$('dSync').close();status();toast('Scollegato. I dati restano su questo dispositivo')},
  demo:()=>apply(demo(),'Esempi caricati'),
- undemo:()=>apply(COLS.flatMap(c=>arr(c).filter(x=>x.demo).map(x=>[c,x.id,null])),'Esempi tolti')};
+ undemo:()=>{const n=c=>arr(c).filter(x=>x.demo).length;conferma('Togliere tutti gli esempi?',['Spariscono '+n('items')+' prodotti dalle scorte e '+n('recipes')+' ricette, su tutti i dispositivi.','Ciò che hai aggiunto o modificato tu resta.'],'Sì, togli gli esempi',()=>apply(COLS.flatMap(c=>arr(c).filter(x=>x.demo).map(x=>[c,x.id,null])),'Esempi tolti'))}};
 function bump(i,s){const v=D.items.get(i);if(!v)return;const st={g:50,kg:.1,ml:50,l:.1,pz:1}[v.unit],q=Math.max(0,r3(v.qty+s*st));if(q===v.qty)return;if(q>0){apply([['items',i,{...v,qty:q}]]);return}
   chiediFinito(i,()=>{const o=quantita({[i]:0});if(o.length)apply(o,v.name+(o.some(x=>x[1]===i&&x[2])?' finito, aggiunto alla spesa':': partita finita, ne resta altra'))})}
+/* conferma generica: frasi = righe di testo; via = azione che elimina */
+function conferma(titolo,frasi,si,fai,via=true){$('cT').textContent=titolo;$('cP').replaceChildren(...frasi.filter(Boolean).map(t=>{const p=document.createElement('p');p.textContent=t;return p}));
+  const b=$('cSi');b.textContent=si;b.className=via?'via':'go';b.onclick=()=>{$('dConf').close();fai()};$('dConf').showModal()}
+const chi=m=>dt(m.date)+', '+m.guests+' coperti, '+(m.dishes.length===1?'1 piatto':m.dishes.length+' piatti');
+/* prima di sostituire un menu in preparazione con piatti scelti a mano */
+const seBozza=fai=>prop?.dishes.some(d=>d.id)?conferma('Lasciare il menu in preparazione?',['I piatti che hai scelto e non hai salvato andranno persi.'],'Sì, continua senza salvarlo',fai):fai();
+/* cosa succede alle scorte cucinando un menu */
+function cotto(m){const short=[],nq={};
+  for(const n of menuNeeds(m)){let q=n.q;for(const it of arr('items').filter(x=>!expired(x)&&x.qty>0&&key(x.name)===n.k&&BASE[x.unit][0]===n.d).sort((a,b)=>(a.exp||'9')<(b.exp||'9')?-1:1)){if(q<=.01)break;const f=BASE[it.unit][1],use=Math.min(q,it.qty*f),left=r3(it.qty-use/f);q-=use;nq[it.id]=left}if(q>.01)short.push(n.name)}
+  return{ops:quantita(nq),short,tocca:Object.keys(nq).length}}
 /* conferma prima di portare a 0: evita che un tocco di troppo sposti il prodotto tra i finiti */
 function chiediFinito(i,si){const v=D.items.get(i),altre=arr('items').filter(x=>x.id!==i&&x.qty>0&&!expired(x)&&stesso(x,v));
   $('zT').textContent=v.name+(altre.length?': partita finita?':': è finito?');
