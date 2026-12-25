@@ -11,11 +11,11 @@
 <main class="wrap">
 <section id="frigo"><div class="row bar"><input id="qf" class="grow" type="search" placeholder="Cerca un ingrediente" aria-label="Cerca un ingrediente"><button class="go" data-a="newItem">Aggiungi</button></div><div id="zone" class="scelte" role="group" aria-label="Zona"></div><div id="fOut"></div></section>
 <section id="ricette" hidden><div class="row bar"><input id="qr" class="grow" type="search" placeholder="Cerca ricetta o ingrediente" aria-label="Cerca ricetta o ingrediente"><button id="bFoto" data-a="foto" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.500a2 2 0 0 1 2-2h2.500L9 4h6l1.500 2.500H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM8.500 13a3.500 3.500 0 1 0 7 0 3.500 3.500 0 1 0-7 0"/></svg>Da foto</button><button class="go" data-a="newRec">Nuova ricetta</button></div><div id="port" class="scelte" role="group" aria-label="Portata"></div><div id="rOut"></div></section>
-<section id="menu" hidden><div class="two"><form class="ask" id="ask"><h2>Proponi un menu</h2>
+<section id="menu" hidden><div class="two"><form class="ask" id="ask"><h2>Componi un menu</h2>
 <div class="row"><label class="grow">Coperti<input id="guests" inputmode="numeric" value="4"></label><label class="grow">Data<input id="mdate" type="date"></label></div>
 <fieldset class="chips" id="courses"><legend>Portate</legend></fieldset>
 <fieldset class="chips" id="avoid"><legend>Allergeni da evitare</legend></fieldset>
-<button class="go">Proponi con quello che ho</button><p class="mut">Sceglie prima ciò che scade e ciò che hai già. Esclude gli ingredienti scaduti e quelli già impegnati in altri menu.</p></form><div id="pOut"></div></div>
+<button class="go">Proponi con quello che ho</button><button type="button" data-a="aMano">Scrivo io il menu</button><p class="mut">La proposta sceglie prima ciò che scade e ciò che hai già. Esclude gli ingredienti scaduti e quelli già impegnati in altri menu.</p></form><div id="pOut"></div></div>
 <h2 style="margin:36px 0 14px">Menu salvati</h2><div id="mOut"></div></section>
 <section id="spesa" hidden><form class="row bar" id="addShop"><input id="shopTxt" class="grow" placeholder="Es. 2 kg patate" aria-label="Cosa comprare"><button class="go">Aggiungi</button></form><div id="sOut"></div></section>
 </main>

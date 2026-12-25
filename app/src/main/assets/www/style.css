@@ -119,3 +119,8 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
 .dish .row{margin-top:6px}.dish .row button{font-size:15px}
 #aDub{margin:0;padding-left:20px}#aDub:empty{display:none}#aIng{font-size:17px}#aIng li{padding:5px 0}
 @media(min-width:700px){#aIng{display:grid;grid-template-columns:1fr 1fr;column-gap:28px}}
+.dish{align-items:start}.dish select{margin:2px 0 4px;text-overflow:ellipsis}.dish select.pieno{font:700 19px system-ui,sans-serif;min-height:52px}
+.az{display:flex;flex-direction:column;align-items:flex-end;gap:4px;padding-top:22px}
+.piu{display:block;margin-top:18px;font-weight:600}.piu select{font-weight:400;margin-top:4px}
+.usa{font-weight:600}
+#ask button[data-a=aMano]{background:var(--bg)}
