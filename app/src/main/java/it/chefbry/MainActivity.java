@@ -27,6 +27,7 @@ public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final int FOTO = 1;
     private WebView web;
+    Stampante stampante;
     /** Richiesta di foto in corso e file dove la fotocamera la salva. */
     private ValueCallback<Uri[]> scelta;
     private Uri scatto;
@@ -70,6 +71,8 @@ public class MainActivity extends Activity {
         });
         // solo le pagine incluse nell'APK vengono caricate qui: vedi shouldOverrideUrlLoading
         web.addJavascriptInterface(new Lettore(web), "Lettore");
+        stampante = new Stampante(this, web);
+        web.addJavascriptInterface(stampante, "Stampante");
         web.loadUrl("https://" + HOST + "/index.html");
     }
 
@@ -115,8 +118,9 @@ public class MainActivity extends Activity {
             String mime = path.endsWith(".html") ? "text/html"
                     : path.endsWith(".js") ? "text/javascript"
                     : path.endsWith(".css") ? "text/css"
-                    : path.endsWith(".png") ? "image/png" : "application/json";
-            return new WebResourceResponse(mime, path.endsWith(".png") ? null : "utf-8", in);
+                    : path.endsWith(".png") ? "image/png"
+                    : path.endsWith(".woff") ? "font/woff" : "application/json";
+            return new WebResourceResponse(mime, path.endsWith(".png") || path.endsWith(".woff") ? null : "utf-8", in);
         } catch (IOException e) {
             WebResourceResponse no = new WebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream(new byte[0]));
             no.setStatusCodeAndReasonPhrase(404, "Not Found");

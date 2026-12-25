@@ -31,4 +31,12 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
-          script: gradle --no-daemon :app:connectedDebugAndroidTest
+          script: |
+            gradle --no-daemon :app:connectedDebugAndroidTest
+            adb pull /sdcard/Download/stampa.png stampa.png || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stampa
+          path: stampa.png
+          if-no-files-found: ignore

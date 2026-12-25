@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="it"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self' 'unsafe-inline';img-src 'self' blob: data:;connect-src 'self' https://api.github.com;manifest-src 'self';worker-src 'self';form-action 'none';base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self' 'unsafe-inline';img-src 'self' blob: data:;connect-src 'self' https://api.github.com;font-src 'self';manifest-src 'self';worker-src 'self';form-action 'none';base-uri 'none'">
 <meta name="theme-color" content="#0b5d4b">
 <title>Lo Chèf Bry</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="stylesheet" href="style.css"><script src="intro.js"></script></head><body>
 <div id="apre" aria-hidden="true"><i></i><div class="nome"><canvas></canvas><svg viewBox="-20 -799 5001 1203"><use href="#scritta"/></svg></div></div>
@@ -14,6 +14,7 @@
 <section id="ricette" hidden><div class="row bar"><input id="qr" class="grow" type="search" placeholder="Cerca ricetta o ingrediente" aria-label="Cerca ricetta o ingrediente"><button id="bFoto" data-a="foto" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.500a2 2 0 0 1 2-2h2.500L9 4h6l1.500 2.500H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM8.500 13a3.500 3.500 0 1 0 7 0 3.500 3.500 0 1 0-7 0"/></svg>Da foto</button><button class="go" data-a="newRec">Nuova ricetta</button></div><div id="port" class="scelte" role="group" aria-label="Portata"></div><div id="rOut"></div></section>
 <section id="menu" hidden><div class="two"><form class="ask" id="ask"><h2>Componi un menu</h2>
 <div class="row"><label class="grow">Coperti<input id="guests" inputmode="numeric" value="4"></label><label class="grow">Data<input id="mdate" type="date"></label></div>
+<fieldset class="chips" id="serve"><legend>Come si serve</legend><label><input type="radio" name="serve" value="scelta" checked>Ognuno sceglie</label><label><input type="radio" name="serve" value="tutti">Tutti i piatti a tutti</label></fieldset><p class="mut" style="margin-top:-10px">Se ognuno sceglie, i coperti si dividono tra i piatti della stessa portata. Le porzioni si possono poi cambiare piatto per piatto.</p>
 <fieldset id="courses"><legend>Quanti piatti per portata</legend><div id="cNum"></div></fieldset>
 <fieldset class="chips" id="avoid"><legend>Allergeni da evitare</legend></fieldset>
 <label>Altro da evitare<input id="avAlt" placeholder="Es. kiwi, pesca, pomodoro" autocomplete="off" enterkeyhint="done"></label><p class="mut" style="margin-top:-10px">Per allergie e intolleranze fuori dai 14: l'app cerca queste parole nei nomi delle ricette e degli ingredienti. Separale con una virgola.</p>
@@ -30,6 +31,14 @@
 <ul id="aDub" class="hot" role="status"></ul>
 <p class="mut">Controlla anche le etichette dei prodotti già pronti: brodi, insaccati, paste e salse possono contenere altri allergeni.</p><details class="guida"><summary>Cosa comprende ogni allergene</summary><ul><li><b>Glutine</b>: cereali con glutine, cioè grano (anche farro e kamut), segale, orzo, avena e loro ibridi.</li><li><b>Frutta a guscio</b>: mandorle, nocciole, noci, anacardi, noci pecan, noci del Brasile, pistacchi, noci macadamia.</li><li><b>Solfiti</b>: da dichiarare oltre 10 mg/kg o 10 mg/l, espressi come SO₂.</li><li><b>Tracce</b>: l'allergene non è un ingrediente ma può arrivare da contaminazioni, per esempio un prodotto confezionato con «può contenere».</li></ul></details>
 <div class="row foot"><button class="go" data-a="aSi">Confermo</button><button data-a="aSalta">Salta</button><button data-a="aPrima" id="aPrima">Indietro</button><span class="grow"></span><button data-a="close">Chiudi</button></div></div></dialog>
+<dialog id="dCarta" aria-labelledby="kT"><div class="dl"><h2 id="kT" tabindex="-1" autofocus>Menu per il cliente</h2>
+<div id="kGrid"><div id="kForm"><label>Titolo<input id="kTit" maxlength="60" placeholder="Es. Cena di Natale" autocomplete="off"></label>
+<fieldset class="chips" id="kTema"><legend>Colore del foglio</legend><label><input type="radio" name="kTema" value="">Avorio</label><label><input type="radio" name="kTema" value="s">Verde e oro</label></fieldset>
+<fieldset class="chips"><legend>Mostra</legend><label><input type="checkbox" id="kData">Data</label><label><input type="checkbox" id="kDes">Descrizioni</label><label><input type="checkbox" id="kAll">Allergeni</label></fieldset>
+<div id="kAvv" role="status"></div>
+<h3>Nomi dei piatti</h3><p class="mut">Cambiano solo sul foglio per il cliente: la ricetta resta com'è. La prossima volta li ritrovi già scritti.</p><div id="kPia"></div></div>
+<div id="kVista"><div id="kCarta"></div><p class="mut" id="kPag"></p></div></div>
+<div class="row foot"><button class="go" data-a="stampa">Stampa o salva PDF</button><button data-a="close">Chiudi</button><span class="mut grow">Le modifiche si salvano da sole con il menu.</span></div></div></dialog>
 <dialog id="dFin" aria-labelledby="zT" aria-describedby="zP"><div class="dl"><h2 id="zT"></h2><p id="zP"></p>
 <div class="scelta"><button class="go" id="zSi"></button><button id="zBasta">Finito, non lo ricompro</button><button data-a="close" autofocus>No, ce n'è ancora</button></div></div></dialog>
 <dialog id="dItem" aria-labelledby="iT"><form class="dl" id="fItem"><h2 id="iT"></h2>
@@ -71,5 +80,5 @@
 <div class="row foot"><button class="go" id="fLeggi" data-a="fLeggi" disabled>Leggi la ricetta</button><button data-a="fRuota" id="fRuota" hidden>Ruota</button><button data-a="fVia" id="fVia" hidden>Togli ultimo riquadro</button><span class="grow"></span><button data-a="close">Annulla</button></div></div></dialog>
 <dialog id="dView"><div class="dl" id="vOut"></div></dialog>
 <div id="toast" role="status" hidden></div>
-<script src="build.js"></script><script src="sync.js"></script><script src="foto.js"></script><script src="firma.js"></script><script src="app.js"></script>
-</body></html>
+<script src="build.js"></script><script src="sync.js"></script><script src="foto.js"></script><script src="firma.js"></script><script src="carta.js"></script><script src="app.js"></script>
+<div id="stampa" aria-hidden="true"></div></body></html>
