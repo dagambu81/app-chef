@@ -16,6 +16,7 @@
 <div class="row"><label class="grow">Coperti<input id="guests" inputmode="numeric" value="4"></label><label class="grow">Data<input id="mdate" type="date"></label></div>
 <fieldset id="courses"><legend>Quanti piatti per portata</legend><div id="cNum"></div></fieldset>
 <fieldset class="chips" id="avoid"><legend>Allergeni da evitare</legend></fieldset>
+<label>Altro da evitare<input id="avAlt" placeholder="Es. kiwi, pesca, pomodoro" autocomplete="off" enterkeyhint="done"></label><p class="mut" style="margin-top:-10px">Per allergie e intolleranze fuori dai 14: l'app cerca queste parole nei nomi delle ricette e degli ingredienti. Separale con una virgola.</p>
 <button class="go">Proponi con quello che ho</button><button type="button" data-a="aMano">Scrivo io il menu</button><p class="mut">La proposta sceglie prima ciò che scade e ciò che hai già. Esclude gli ingredienti scaduti e quelli già impegnati in altri menu.</p></form><div id="pOut"></div></div>
 <h2 style="margin:36px 0 14px">Menu salvati</h2><div id="mOut"></div></section>
 <section id="spesa" hidden><form class="row bar" id="addShop"><input id="shopTxt" class="grow" placeholder="Es. 2 kg patate" aria-label="Cosa comprare"><button class="go">Aggiungi</button></form><div id="sOut"></div></section>
@@ -25,9 +26,9 @@
 <div class="scelta"><button id="cSi"></button><button data-a="close" autofocus>No, torna indietro</button></div></div></dialog>
 <dialog id="dAll" aria-labelledby="aT"><div class="dl"><p class="mut" id="aN"></p><h2 id="aT"></h2>
 <ul class="ing" id="aIng"></ul>
-<fieldset class="chips" id="aAll"><legend>Allergeni segnati: tocca per correggere</legend></fieldset>
+<fieldset class="chips" id="aAll"><legend>Allergeni segnati: tocca per correggere</legend></fieldset><p class="mut">Un tocco: contiene. Due tocchi: può contenere tracce. Tre: niente.</p>
 <ul id="aDub" class="hot" role="status"></ul>
-<p class="mut">Controlla anche le etichette dei prodotti già pronti: brodi, insaccati, paste e salse possono contenere altri allergeni.</p>
+<p class="mut">Controlla anche le etichette dei prodotti già pronti: brodi, insaccati, paste e salse possono contenere altri allergeni.</p><details class="guida"><summary>Cosa comprende ogni allergene</summary><ul><li><b>Glutine</b>: cereali con glutine, cioè grano (anche farro e kamut), segale, orzo, avena e loro ibridi.</li><li><b>Frutta a guscio</b>: mandorle, nocciole, noci, anacardi, noci pecan, noci del Brasile, pistacchi, noci macadamia.</li><li><b>Solfiti</b>: da dichiarare oltre 10 mg/kg o 10 mg/l, espressi come SO₂.</li><li><b>Tracce</b>: l'allergene non è un ingrediente ma può arrivare da contaminazioni, per esempio un prodotto confezionato con «può contenere».</li></ul></details>
 <div class="row foot"><button class="go" data-a="aSi">Confermo</button><button data-a="aSalta">Salta</button><button data-a="aPrima" id="aPrima">Indietro</button><span class="grow"></span><button data-a="close">Chiudi</button></div></div></dialog>
 <dialog id="dFin" aria-labelledby="zT" aria-describedby="zP"><div class="dl"><h2 id="zT"></h2><p id="zP"></p>
 <div class="scelta"><button class="go" id="zSi"></button><button id="zBasta">Finito, non lo ricompro</button><button data-a="close" autofocus>No, ce n'è ancora</button></div></div></dialog>
@@ -45,7 +46,7 @@
 <label>Preparazione<textarea id="rSteps" rows="7"></textarea></label>
 <details id="rPrep" hidden><summary>Foto della preparazione</summary><div id="rImg2"></div></details>
 <fieldset class="chips" id="rConfF" hidden><label><input type="checkbox" id="rConf">Ho confrontato le dosi con la foto</label></fieldset>
-<fieldset class="chips" id="rAll"><legend>Allergeni presenti</legend></fieldset>
+<fieldset class="chips" id="rAll"><legend>Allergeni presenti</legend></fieldset><p class="mut">Un tocco: contiene. Due tocchi: può contenere tracce. Tre: niente.</p><details class="guida"><summary>Cosa comprende ogni allergene</summary><ul><li><b>Glutine</b>: cereali con glutine, cioè grano (anche farro e kamut), segale, orzo, avena e loro ibridi.</li><li><b>Frutta a guscio</b>: mandorle, nocciole, noci, anacardi, noci pecan, noci del Brasile, pistacchi, noci macadamia.</li><li><b>Solfiti</b>: da dichiarare oltre 10 mg/kg o 10 mg/l, espressi come SO₂.</li><li><b>Tracce</b>: l'allergene non è un ingrediente ma può arrivare da contaminazioni, per esempio un prodotto confezionato con «può contenere».</li></ul></details>
 <fieldset class="chips"><label><input type="checkbox" id="rOk">Allergeni controllati</label></fieldset><p class="mut">Finché non confermi, la ricetta non viene proposta quando c'è un allergene da evitare.</p>
 <p class="hot" id="rErr" role="alert"></p>
 <div class="row foot"><button class="go">Salva</button><button type="button" data-a="close">Annulla</button><span class="grow"></span><button type="button" class="txt" id="rDel" data-a="delRec">Elimina</button></div></form></dialog>

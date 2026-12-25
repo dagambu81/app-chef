@@ -54,6 +54,9 @@ section>.bar{margin-bottom:18px}
 .chips input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer}
 .chips label:has(:checked){background:var(--field);border-color:var(--field);color:#fff}
 .chips label:has(:focus-visible){outline:3px solid var(--lem)}
+.chips label:has(:indeterminate){border:2px dashed var(--field);padding:5px 13px}
+.chips label:has(:indeterminate)::after{content:"tracce";font-size:.75em;font-weight:600;margin-left:8px;opacity:.85}
+.guida{font-size:.92em}.guida summary{cursor:pointer;padding:11px 0;font-weight:600}.guida ul{margin:4px 0 0;padding-left:20px;display:grid;gap:6px}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:28px;align-items:start}
 @media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
 .ask{background:var(--soft);border-radius:18px;padding:20px;display:grid;gap:18px}
@@ -199,7 +202,7 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
 [data-stile=C] :is(input,select,textarea){background:#04211a99;border-color:#ffffff33}[data-stile=C] option{background:#0c3a2f}
 [data-stile=C] .shelf{border-bottom-color:#ffffff1f}[data-stile=C] .it .nm small{background:#ffffff1f!important}[data-stile=C] .it .nm small.hot{background:#ff7a5c33!important}
 [data-stile=C] .cov i{background:#e6c25a!important}[data-stile=C] .chips label:has(:checked){background:linear-gradient(160deg,#fbeeb4,#d9ac3c);color:#0a3a2e;border-color:#e6c25a}
-[data-stile=C] .np.si,[data-stile=C] #ask button[data-a=aMano],[data-stile=C] .avviso button{background:#ffffff1f}[data-stile=C] .chips label{background:#ffffff12}
+[data-stile=C] .np.si,[data-stile=C] #ask button[data-a=aMano],[data-stile=C] .avviso button{background:#ffffff1f}[data-stile=C] .chips label{background:#ffffff12}[data-stile=C] .chips label:has(:indeterminate){border-color:#e6c25a}
 /* i finiti restano spenti in ogni stile */
 [data-stile] .finiti .it{background:none!important;box-shadow:none!important;transform:none!important}
 .finiti .bollo{filter:grayscale(1);opacity:.55}
