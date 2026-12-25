@@ -279,11 +279,11 @@ async function fotoLeggi(){const b=$('fLeggi'),pz=[...fPezzi,...fBox.map(ritagli
   $('rFoto').hidden=$('rConfF').hidden=false;$('dRec').classList.add('larga');$('rPrep').hidden=!g.prep.length;$('dRec').scrollTop=0}
 if(window.Lettore)$('bFoto').hidden=false;
 /* ==== menu per il cliente ==== */
-let kId=null,kC=null,kPrima='';
+let kId=null,kC=null,kPrima='';const copia=x=>JSON.parse(JSON.stringify(x));
 /* nome e descrizione: quelli scritti per questo menu, poi gli ultimi usati altrove, poi il nome della ricetta */
 function cartaNome(d){const w=kC.piatti[d.id];if(w)return w;const x=arr('menus').filter(m=>m.carta?.piatti?.[d.id]).sort((a,b)=>a.date<b.date?1:-1)[0];return x?x.carta.piatti[d.id]:Carta.spezza(D.recipes.get(d.id)?.name||d.name)}
 const cartaPiatti=m=>m.dishes.map(d=>({...d,course:COURSES.includes(d.course)?d.course:'Altro'})).sort((a,b)=>COURSES.indexOf(a.course)-COURSES.indexOf(b.course));
-function cartaApri(i){const m=D.menus.get(i);if(!m)return;kId=i;kC=structuredClone({tit:'Menu',data:true,des:true,all:true,tema:LS.get('chefCarta')||'',piatti:{},...m.carta});kPrima=JSON.stringify(kC);
+function cartaApri(i){const m=D.menus.get(i);if(!m)return;kId=i;kC=copia({tit:'Menu',data:true,des:true,all:true,tema:LS.get('chefCarta')||'',piatti:{},...m.carta});kPrima=JSON.stringify(kC);
   $('kTit').value=kC.tit;$('kData').checked=kC.data;$('kDes').checked=kC.des;$('kAll').checked=kC.all;for(const e of $('kTema').querySelectorAll('input'))e.checked=e.value===kC.tema;
   $('kPia').innerHTML=cartaPiatti(m).map((d,n)=>{const w=cartaNome(d);return`<div class="kp"><label>${esc(d.course)}<input data-k="nome" data-id="${esc(d.id)}" maxlength="90" value="${esc(w.nome)}" autocomplete="off"></label><input data-k="des" data-id="${esc(d.id)}" maxlength="160" value="${esc(w.des)}" placeholder="Descrizione, facoltativa" aria-label="Descrizione di ${esc(w.nome)}" autocomplete="off"></div>`}).join('');
   $('dCarta').showModal();$('dCarta').scrollTop=0;cartaVista();document.fonts?.ready.then(()=>kId===i&&cartaVista())}
@@ -294,7 +294,7 @@ function cartaVista(){const m=D.menus.get(kId);if(!m){$('dCarta').close();return
   $('kPag').textContent=pag>1?'I piatti sono tanti: il menu occupa '+pag+' pagine.':'';
   const no=kC.all?[...new Set(m.dishes.map(d=>d.id))].filter(i=>D.recipes.has(i)&&!D.recipes.get(i).ok):[];
   $('kAvv').innerHTML=no.length?`<p class="row hot">${no.length===1?'1 piatto ha':no.length+' piatti hanno'} gli allergeni non ancora controllati: sul foglio il cliente trova scritto di chiedere allo chef. <button data-a="allerg" data-r="${esc(no.join(','))}">Controlla</button></p>`:''}
-function cartaSalva(){const m=D.menus.get(kId);if(!m||!kC||JSON.stringify(kC)===kPrima)return;kPrima=JSON.stringify(kC);apply([['menus',kId,{...m,carta:structuredClone(kC)}]])}
+function cartaSalva(){const m=D.menus.get(kId);if(!m||!kC||JSON.stringify(kC)===kPrima)return;kPrima=JSON.stringify(kC);apply([['menus',kId,{...m,carta:copia(kC)}]])}
 function cartaChiudi(){cartaSalva();kId=kC=null;$('kCarta').replaceChildren();$('stampa').replaceChildren()}
 $('kForm').addEventListener('input',e=>{const t=e.target,p=t.dataset.k;if(!kC)return;
   if(p){const m=D.menus.get(kId),d=m?.dishes.find(x=>x.id===t.dataset.id);if(!d)return;kC.piatti[d.id]={...cartaNome(d),[p]:t.value}}
