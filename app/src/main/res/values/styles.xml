@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="basilico">#0B5D4B</color>
+    <color name="avvio">#052019</color>
     <style name="Tema" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:statusBarColor">@color/basilico</item>
-        <item name="android:windowBackground">@color/basilico</item>
+        <item name="android:windowBackground">@color/avvio</item>
         <item name="android:colorAccent">@color/basilico</item>
     </style>
 </resources>

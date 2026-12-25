@@ -134,23 +134,17 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
 #dConf{width:min(480px,calc(100vw - 20px))}#cP{display:grid;gap:8px}#cP:empty{display:none}
 #dConf .scelta button:not(.go){background:var(--soft)}#dConf .scelta .via{background:#a3260f!important;color:#fff}
 
-/* sipario d'apertura: solo trasformazioni e opacità, fluido anche sui tablet economici */
-#apre{position:fixed;inset:0;z-index:99;overflow:hidden;animation:fine 0s 3.5s forwards}
-.senzaIntro #apre{display:none}
-.tenda{position:absolute;top:0;bottom:0;width:50.5%;background:#0b5d4b}
-.tenda::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,#0000 0 34px,#00000024 58px,#ffffff12 78px,#0000 96px)}
-.sx{left:0;animation:sx .8s 2.6s cubic-bezier(.7,0,.3,1) both}.dx{right:0;animation:dx .8s 2.6s cubic-bezier(.7,0,.3,1) both}
-.scena{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;animation:scena .35s 2.45s ease-in both}
-.scena>svg:first-child{width:min(74vw,440px);max-height:56vh;overflow:visible;animation:entra .45s ease-out both}
-.firma{width:min(74vw,500px);overflow:visible;animation:firma 1s 1.05s cubic-bezier(.3,.6,.3,1) both}
-.cloche{transform-origin:330px 208px;animation:cloche .95s .55s cubic-bezier(.5,-.25,.25,1) both}
-.raggi{transform-origin:200px 214px;animation:raggi 1.9s .75s ease-out both}
-.vapore path{animation:vapore 1.7s .8s ease-out both}.vapore path:nth-child(2){animation-delay:.95s}.vapore path:nth-child(3){animation-delay:1.1s}
-@keyframes entra{from{opacity:0;transform:translateY(18px)}}
-@keyframes cloche{to{transform:translate(34px,-120px) rotate(24deg);opacity:0}70%{opacity:1}}
-@keyframes raggi{from{opacity:0;transform:scale(.2)}35%{opacity:1}to{opacity:.55;transform:scale(1.15) rotate(4deg)}}
-@keyframes vapore{from{opacity:0;transform:translateY(24px)}40%{opacity:.6}to{opacity:0;transform:translateY(-46px)}}
-@keyframes firma{from{clip-path:inset(-20% 100% -20% -5%)}to{clip-path:inset(-20% -5% -20% -5%)}}
-@keyframes scena{to{opacity:0;transform:scale(1.06)}}
-@keyframes sx{to{transform:translateX(-102%)}}@keyframes dx{to{transform:translateX(102%)}}
+/* firma d'apertura */
+#apre{display:none;position:fixed;inset:0;z-index:99;overflow:hidden;animation:fine 0s 2.4s forwards}
+.intro #apre{display:block}
+#apre i{position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,#0b4a3b,#052019 75%);animation:svela .6s 1.75s ease-in-out both}
+#apre svg{position:absolute;left:0;top:0;width:min(78vw,660px);overflow:visible;transform-origin:0 0;animation:vola .75s 1.6s cubic-bezier(.7,0,.15,1) both}
+#apre path{fill:url(#oroF);stroke:url(#oroF);stroke-width:12;stroke-linejoin:round;stroke-dasharray:1;animation:traccia .85s cubic-bezier(.5,0,.3,1) both,riempi .5s .55s ease-out both}
+#apre path:nth-of-type(2){animation-delay:70ms,620ms}#apre path:nth-of-type(3){animation-delay:140ms,690ms}#apre path:nth-of-type(4){animation-delay:210ms,760ms}#apre path:nth-of-type(5){animation-delay:280ms,830ms}#apre path:nth-of-type(6){animation-delay:350ms,900ms}#apre path:nth-of-type(7){animation-delay:420ms,970ms}#apre path:nth-of-type(8){animation-delay:490ms,1040ms}#apre path:nth-of-type(9){animation-delay:560ms,1110ms}
+.intro h1 svg{animation:arriva 2.36s steps(1,end) both}
+@keyframes vola{from{transform:translate(calc(50vw - 50%),calc(48vh - 50%))}to{transform:translate(var(--x,36px),var(--y,18px)) scale(var(--s,.4))}}
+@keyframes traccia{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes riempi{from{fill-opacity:0}}
+@keyframes svela{to{opacity:0}}
+@keyframes arriva{from{opacity:0}to{opacity:1}}
 @keyframes fine{to{visibility:hidden}}

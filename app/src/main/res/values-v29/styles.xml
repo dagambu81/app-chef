@@ -5,6 +5,6 @@
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:statusBarColor">@color/basilico</item>
-        <item name="android:windowBackground">@color/basilico</item>
+        <item name="android:windowBackground">@color/avvio</item>
     </style>
 </resources>
