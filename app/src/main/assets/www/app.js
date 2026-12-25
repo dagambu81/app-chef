@@ -76,7 +76,13 @@ const picked=f=>[...$(f).querySelectorAll('input:checked')].map(e=>e.value);
 function rank(course,av,guests,p,used){const recent=new Set(arr('menus').filter(m=>days(m.date)>=-14).flatMap(m=>m.dishes.map(d=>d.id)));
   return arr('recipes').filter(r=>portata(r)===course&&!used.has(r.id)&&(!av.length||r.ok&&!av.some(a=>(r.all||[]).includes(a))))
   .map(r=>{const v=cover(r,guests,p),s=soon(v.ns);return{r,v,s,score:v.c*100+Math.min(50,s.reduce((t,x)=>t+(x.n<=3?25:10),0))-(recent.has(r.id)?30:0)}}).sort((a,b)=>b.score-a.score)}
-function propose(man){const guests=Math.round(num($('guests').value));const cs=picked('courses');if(!(guests>0)||!cs.length){toast(guests>0?'Scegli almeno una portata':'Scrivi quanti coperti');return}
+/* quanti piatti per portata: con un menu aperto conta quelli del menu, altrimenti l'ultima scelta */
+const nPort=Object.fromEntries(COURSES.map(c=>[c,['Antipasto','Primo','Secondo','Dolce'].includes(c)?1:0]));
+{const v=LS.get('chefPortate');if(v)for(const c of COURSES)if(Number.isInteger(v[c])&&v[c]>=0&&v[c]<=12)nPort[c]=v[c]}
+function nuovoPosto(c,x={}){const k=COURSES.indexOf(c),i=prop.dishes.findIndex(d=>COURSES.indexOf(d.course)>k);prop.dishes.splice(i<0?prop.dishes.length:i,0,{course:c,skip:0,...x})}
+function rNum(){if(prop){for(const c of COURSES)nPort[c]=prop.dishes.filter(d=>d.course===c).length}if(!prop||prop.dishes.length)LS.set('chefPortate',nPort);
+  $('cNum').innerHTML=COURSES.map(c=>`<div class="np${nPort[c]?' si':''}">${ICO[c]}<span class="grow">${PLUR[c]}</span><button type="button" data-a="nMeno" data-id="${c}" aria-label="Meno ${PLUR[c]}"${nPort[c]?'':' disabled'}>−</button><b>${nPort[c]}</b><button type="button" data-a="nPiu" data-id="${c}" aria-label="Più ${PLUR[c]}"${nPort[c]>11?' disabled':''}>+</button></div>`).join('')}
+function propose(man){const guests=Math.round(num($('guests').value));const cs=COURSES.flatMap(c=>Array(nPort[c]||0).fill(c));if(!(guests>0)||!cs.length){toast(guests>0?'Scegli almeno un piatto':'Scrivi quanti coperti');return}
   prop={guests,date:$('mdate').value||today(),av:picked('avoid'),man:!!man,dishes:cs.map(c=>({course:c,skip:0}))};render();if(innerWidth<821)$('pOut').scrollIntoView({block:'start'})}
 /* piatti: con id = scelto dallo chef, senza id = proposto (o ancora vuoto se il menu è scritto a mano) */
 function solve(){const p=freePool();for(const d of prop.dishes)if(d.id&&!D.recipes.has(d.id))d.id=null;const used=new Set(prop.dishes.map(d=>d.id).filter(Boolean));
@@ -93,8 +99,9 @@ function voci(course,scelta){const p=freePool(),usate=new Set(prop.dishes.map(d=
     return`<option value="${esc(r.id)}"${r.id===scelta?' selected':usate.has(r.id)?' disabled':''}>${esc(r.name)}${r.id===scelta?'':` (${n?(n===1?'manca 1 ingrediente':'mancano '+n+' ingredienti'):'hai tutto'}${no.length?', contiene '+esc(no.join(', ').toLowerCase()):prop.av.length&&!r.ok?', allergeni da controllare':''})`}</option>`}).join('')}
 const attenti=(r,av)=>{if(!av.length)return'';const no=vieta(r,av);return no.length?`<p class="hot">Attenzione: contiene ${esc(no.join(', ').toLowerCase())}, da evitare.</p>`:r.ok?'':`<p class="row hot">Allergeni non ancora controllati. <button data-a="allerg" data-r="${esc(r.id)}">Controlla</button></p>`};
 function piatto(d,i){const x=d.x,ha=arr('recipes').some(r=>portata(r)===d.course);
-  return`<div class="dish"><div><label class="mut" for="ps${i}">${esc(d.course)}</label>${ha?`<select id="ps${i}" data-i="${i}" class="${x?'pieno':''}"><option value="">Scegli la ricetta…</option>${voci(d.course,x?.r.id)}</select>`:'<p>Nessuna ricetta in questa portata.</p>'}
-  ${x?`${x.s.length?`<p class="usa">Usa ${x.s.slice(0,3).map(s=>esc(s.name)+(s.n===0?' (oggi)':s.n===1?' (domani)':` (${s.n} giorni)`)).join(', ')}</p>`:''}<p class="${ok(x.v)}">${missTxt(x.v.miss)}</p>${attenti(x.r,prop.av)}`:prop.man||!ha?'':`<p>${daContr(d.course,prop.av).length?'Nessuna ricetta con allergeni già controllati':'Nessuna ricetta da proporre'+(prop.av.length?' senza '+esc(prop.av.join(', ').toLowerCase()):'')}.</p>`}${prop.man||d.id?'':avvisoAll(d.course)}</div>
+  const D1=prop.dishes,primo=D1[i-1]?.course!==d.course,ultimo=D1[i+1]?.course!==d.course,altri=D1.some(y=>y!==d&&y.course===d.course&&y.x);
+  return`${primo?`<h3 class="gr">${PLUR[d.course]||esc(d.course)}</h3>`:''}<div class="dish"><div>${ha?`<select id="ps${i}" aria-label="${esc(d.course)}" data-i="${i}" class="${x?'pieno':''}"><option value="">Scegli la ricetta…</option>${voci(d.course,x?.r.id)}</select>`:'<p>Nessuna ricetta in questa portata.</p>'}
+  ${x?`${x.s.length?`<p class="usa">Usa ${x.s.slice(0,3).map(s=>esc(s.name)+(s.n===0?' (oggi)':s.n===1?' (domani)':` (${s.n} giorni)`)).join(', ')}</p>`:''}<p class="${ok(x.v)}">${missTxt(x.v.miss)}</p>${attenti(x.r,prop.av)}`:prop.man||!ha?'':`<p>${daContr(d.course,prop.av).length?(altri?'Nessun\'altra ricetta':'Nessuna ricetta')+' con allergeni già controllati':(altri?'Nessun\'altra ricetta':'Nessuna ricetta')+' da proporre'+(prop.av.length?' senza '+esc(prop.av.join(', ').toLowerCase()):'')}.</p>`}${prop.man||!ultimo?'':avvisoAll(d.course)}</div>
   <div class="az">${!prop.man&&(d.n>1||d.id)?`<button data-a="swap" data-id="${i}">Cambia</button>`:''}<button class="txt" data-a="viaPiatto" data-id="${i}" aria-label="Togli ${esc(x?x.r.name:d.course)}">Togli</button></div></div>`}
 const missTxt=m=>m.length?'Manca: '+m.map(x=>esc(x.name)+' '+fmt(x.q,x.d)).join(', '):'Hai tutto';
 const ok=v=>v.miss.length?'mut':'';
@@ -140,13 +147,13 @@ function rRec(){const q=key($('qr').value),p=pool(),trova=r=>!q||key(r.name).inc
 /* allergeni da evitare ricordati nel menu salvato, con i piatti da rivedere */
 function avMenu(m){const av=m.av||[];if(!av.length)return'';const R=m.dishes.map(d=>D.recipes.get(d.id)).filter(Boolean),no=R.filter(r=>vieta(r,av).length),dub=R.filter(r=>!vieta(r,av).length&&!r.ok);
   return`<p class="mut" style="margin-top:8px">Da evitare: ${esc(av.join(', ').toLowerCase())}</p>${no.length?`<p class="hot">Attenzione, contengono allergeni da evitare: ${esc(no.map(r=>r.name).join(', '))}</p>`:''}${dub.length?`<p class="hot">Allergeni da controllare: ${esc(dub.map(r=>r.name).join(', '))}</p>`:''}`}
-function rMenu(){if(prop)solve();
-  $('pOut').innerHTML=!prop?`<div class="empty"><h2>${D.recipes.size?'Cosa si cucina?':'Prima servono le ricette'}</h2><p>${D.recipes.size?'Scegli coperti e portate: fatti proporre il menu oppure scrivilo tu, scegliendo le ricette da un elenco.':'Le proposte pescano dal tuo ricettario.'}</p></div>`:
+function rMenu(){if(prop)solve();rNum();
+  $('pOut').innerHTML=!prop?`<div class="empty"><h2>${D.recipes.size?'Cosa si cucina?':'Prima servono le ricette'}</h2><p>${D.recipes.size?'Scegli coperti e numero di piatti: fatti proporre il menu oppure scrivilo tu, scegliendo le ricette da un elenco.':'Le proposte pescano dal tuo ricettario.'}</p></div>`:
   `<h2 style="font-size:28px">${prop.mid?'Modifica menu':'Menu'} per ${prop.guests}, ${esc(dt(prop.date))}</h2>${prop.dishes.map(piatto).join('')}
   <label class="piu">Aggiungi un piatto<select id="psNuovo"><option value="">Scegli dal ricettario…</option>${COURSES.map(c=>{const v=voci(c);return v?`<optgroup label="${PLUR[c]}">${v}</optgroup>`:''}).join('')}</select></label>
   <div class="row" style="margin-top:16px">${prop.dishes.some(d=>d.x)?`<button class="go" data-a="saveMenu">${prop.mid?'Salva le modifiche':'Salva il menu'}</button>`:''}<button data-a="viaBozza">${prop.mid?'Annulla modifiche':'Scarta'}</button></div>${prop.av.length?'<p class="mut" style="margin-top:12px">Il filtro usa gli allergeni scritti nelle ricette. Controlla sempre etichette e contaminazioni.</p>':''}`;
   const l=arr('menus').sort((a,b)=>(!!a.done-!!b.done)||(a.done?(a.date<b.date?1:-1):(a.date<b.date?-1:1)));
-  $('mOut').innerHTML=l.length?l.map(m=>`<div class="mn"><div class="row"><h3 class="grow">${esc(dt(m.date))}, ${esc(m.guests)} coperti</h3>${m.done?'<span class="mut">Cucinato</span>':`<button class="go" data-a="cook" data-id="${esc(m.id)}">Cucinato, scala le scorte</button><button data-a="modMenu" data-id="${esc(m.id)}">Modifica</button>`}<button class="txt" data-a="delMenu" data-id="${esc(m.id)}">Elimina</button></div><div class="row" style="margin-top:8px">${m.dishes.map(d=>D.recipes.has(d.id)?`<button data-a="view" data-id="${esc(d.id)}" data-g="${esc(m.guests)}">${esc(d.name)}</button>`:`<span class="mut">${esc(d.name)} (ricetta eliminata)</span>`).join('')}</div>${avMenu(m)}</div>`).join(''):'<p class="mut">I menu che salvi compaiono qui e riempiono la lista della spesa.</p>'}
+  $('mOut').innerHTML=l.length?l.map(m=>`<div class="mn"><div class="row"><h3 class="grow">${esc(dt(m.date))}, ${esc(m.guests)} coperti</h3>${m.done?'<span class="mut">Cucinato</span>':`<button class="go" data-a="cook" data-id="${esc(m.id)}">Cucinato, scala le scorte</button><button data-a="modMenu" data-id="${esc(m.id)}">Modifica</button>`}<button class="txt" data-a="delMenu" data-id="${esc(m.id)}">Elimina</button></div>${COURSES.map(c=>[c,m.dishes.filter(d=>(COURSES.includes(d.course)?d.course:'Altro')===c)]).filter(x=>x[1].length).map(([c,ds])=>`<div class="row" style="margin-top:8px"><span class="mut" style="width:76px">${PLUR[c]}</span>${ds.map(d=>D.recipes.has(d.id)?`<button data-a="view" data-id="${esc(d.id)}" data-g="${esc(m.guests)}">${esc(d.name)}</button>`:`<span class="mut">${esc(d.name)} (ricetta eliminata)</span>`).join('')}</div>`).join('')}${avMenu(m)}</div>`).join(''):'<p class="mut">I menu che salvi compaiono qui e riempiono la lista della spesa.</p>'}
 function shopList(){const p=pool(),o=[];
   for(const n of sum(planned().flatMap(menuNeeds))){const j=n.k+'|'+n.d,h=p[j]||0;p[j]=h-n.q;if(h<n.q-.01)o.push({...n,q:n.q-h,why:'Per i menu salvati'})}
   const mins={};for(const i of arr('items'))if(i.min>0){const [d,f]=BASE[i.unit],j=key(i.name)+'|'+d;if(!mins[j]||mins[j].q<i.min*f)mins[j]={name:i.name,k:key(i.name),d,q:i.min*f}}
@@ -185,7 +192,7 @@ $('fRec').onsubmit=e=>{e.preventDefault();const s=Math.round(num($('rServ').valu
   $('dRec').close();apply([['recipes',edit||id(),{name:n,course:$('rCourse').value,serv:s,time:t,ing,steps:$('rSteps').value.trim(),all:picked('rAll'),ok:$('rOk').checked}]],n+' salvata')};
 for(const d of document.querySelectorAll('dialog'))d.addEventListener('close',()=>{if(d.id==='dItem')fromShop=null;if(d.id==='dView')view=null;if(d.id==='dFoto')fotoFine()});
 $('ask').onsubmit=e=>{e.preventDefault();propose()};
-$('pOut').onchange=e=>{const t=e.target;if(t.id==='psNuovo'){const r=D.recipes.get(t.value);if(!r)return;const c=portata(r),v=prop.dishes.find(d=>d.course===c&&!d.x);if(v)v.id=t.value;else{const k=COURSES.indexOf(c),i=prop.dishes.findIndex(d=>COURSES.indexOf(d.course)>k);prop.dishes.splice(i<0?prop.dishes.length:i,0,{course:c,skip:0,id:t.value})}}
+$('pOut').onchange=e=>{const t=e.target;if(t.id==='psNuovo'){const r=D.recipes.get(t.value);if(!r)return;const c=portata(r),v=prop.dishes.find(d=>d.course===c&&!d.x);if(v)v.id=t.value;else nuovoPosto(c,{id:t.value})}
   else if(t.dataset.i){const d=prop.dishes[t.dataset.i];d.id=t.value||null;if(!t.value)prop.dishes.splice(t.dataset.i,1,{course:d.course,skip:0})}render()};
 /* coperti, data e allergeni valgono subito anche per il menu aperto */
 $('guests').onchange=$('mdate').onchange=$('avoid').onchange=()=>{if(!prop)return;const g=Math.round(num($('guests').value));if(g>0)prop.guests=g;if($('mdate').value)prop.date=$('mdate').value;prop.av=picked('avoid');render()};
@@ -245,6 +252,8 @@ const ACT={
  delRec:()=>{const n=D.recipes.get(edit)?.name;$('dRec').close();apply([['recipes',edit,null]],n+' eliminata')},
  inc:i=>bump(i,1),dec:i=>bump(i,-1),view:(i,b)=>showView(i,+b.dataset.g||D.recipes.get(i).serv),vg:n=>showView(view.i,Math.max(1,view.g+ +n)),
  swap:i=>{const d=prop.dishes[i];if(d.id)d.id=null;else d.skip++;render()},
+ nPiu:c=>{if(prop)nuovoPosto(c);else nPort[c]=Math.min(12,nPort[c]+1);render();document.querySelector(`[data-a=nPiu][data-id="${c}"]`)?.focus()},
+ nMeno:c=>{if(!prop)nPort[c]=Math.max(0,nPort[c]-1);else{const p=prop,prima=[...p.dishes],l=prima.filter(d=>d.course===c),d=l.findLast(d=>!d.x)||l.findLast(d=>!d.id)||l.at(-1);if(d){p.dishes=prima.filter(x=>x!==d);if(d.id)toast(d.x.r.name+' tolto dal menu',()=>{if(prop===p){p.dishes=prima;render()}})}}render()},
  aMano:()=>propose(true),viaPiatto:i=>{prop.dishes.splice(i,1);render()},viaBozza:()=>{prop=null;bozza();render()},
  modMenu:i=>{const m=D.menus.get(i);prop={guests:m.guests,date:m.date,av:m.av||[],man:true,mid:i,dishes:m.dishes.filter(d=>D.recipes.has(d.id)).map(d=>({course:d.course,skip:0,id:d.id}))};campiMenu();render();$('pOut').scrollIntoView({block:'start'})},
  saveMenu:()=>{const mid=prop.mid&&D.menus.has(prop.mid)?prop.mid:id(),m={date:prop.date,guests:prop.guests,done:false,av:prop.av,dishes:prop.dishes.filter(d=>d.x).map(d=>({id:d.x.r.id,name:d.x.r.name,course:d.course}))};prop=null;bozza();apply([['menus',mid,m]],'Menu salvato, la spesa è aggiornata')},
@@ -287,7 +296,7 @@ function demo(){const I=(n,q,u,z,d,m=0)=>['items',id(),{name:n,qty:q,unit:u,zone
 
 /* avvio */
 const chip=(l,on=[])=>l.map(x=>`<label><input type="checkbox" value="${x}"${on.includes(x)?' checked':''}>${x}</label>`).join('');
-$('courses').insertAdjacentHTML('beforeend',chip(COURSES,['Antipasto','Primo','Secondo','Dolce']));$('avoid').insertAdjacentHTML('beforeend',chip(ALL));$('rAll').insertAdjacentHTML('beforeend',chip(ALL));$('aAll').insertAdjacentHTML('beforeend',chip(ALL));$('aAll').onchange=allDubbi;
+$('avoid').insertAdjacentHTML('beforeend',chip(ALL));$('rAll').insertAdjacentHTML('beforeend',chip(ALL));$('aAll').insertAdjacentHTML('beforeend',chip(ALL));$('aAll').onchange=allDubbi;
 $('rCourse').innerHTML=COURSES.map(c=>`<option>${c}</option>`).join('');
 $('mdate').value=today();try{if($(localStorage.chefTab))tab=localStorage.chefTab}catch{}
 $('fSync').onsubmit=async e=>{e.preventDefault();const repo=$('sRepo').value.trim().replace(/^https:\/\/github\.com\//,'').replace(/(\.git)?\/?$/,''),token=$('sTok').value.trim()||(repo===CFG?.repo?CFG.token:'');
