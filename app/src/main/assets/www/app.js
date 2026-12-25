@@ -74,7 +74,14 @@ const ingTxt=i=>i.qty?(i.unit==='pz'?nf(i.qty)+' '+i.name:String(r3(i.qty)).repl
 function needs(rec,guests){return(rec.ing||[]).filter(i=>i.qty>0&&key(i.name)!=='acqu').map(i=>{const [d,f]=BASE[i.unit]||BASE.pz;return{name:i.name,k:key(i.name),d,q:i.qty*f*guests/(rec.serv||1)}})}
 function sum(list){const m=new Map;for(const n of list){const j=n.k+'|'+n.d,o=m.get(j);o?o.q+=n.q:m.set(j,{...n})}return[...m.values()]}
 function pool(){const p={};for(const i of arr('items')){if(expired(i))continue;const [d,f]=BASE[i.unit],j=key(i.name)+'|'+d;p[j]=(p[j]||0)+i.qty*f}return p}
-const menuNeeds=m=>sum(m.dishes.flatMap(x=>D.recipes.has(x.id)?needs(D.recipes.get(x.id),m.guests):[]));
+/* porzioni di ogni piatto. pm = numero scritto dallo chef; gli altri piatti della portata si dividono i coperti che restano.
+   tutti = ogni coperto mangia tutti i piatti, quindi niente divisione */
+function dividi(ds,guests,tutti){const o=ds.map(d=>d.pm&&d.por>0?d.por:0);
+  for(const c of new Set(ds.map(d=>d.course))){const auto=ds.map((d,i)=>i).filter(i=>ds[i].course===c&&!o[i]),resto=Math.max(0,guests-ds.reduce((t,d,i)=>t+(d.course===c?o[i]:0),0)),n=auto.length;
+    auto.forEach((i,k)=>o[i]=tutti?guests:Math.max(1,Math.floor(resto/n)+(k<resto%n?1:0)))}
+  return o}
+const porMenu=m=>{const a=dividi(m.dishes,m.guests,m.tutti);return m.dishes.map((d,i)=>d.por>0?d.por:a[i])};
+const menuNeeds=m=>{const q=porMenu(m);return sum(m.dishes.flatMap((x,i)=>D.recipes.has(x.id)?needs(D.recipes.get(x.id),q[i]):[]))};
 const planned=()=>arr('menus').filter(m=>!m.done&&m.date>=today());
 function freePool(){const p=pool();for(const n of sum(planned().filter(m=>m.id!==prop?.mid).flatMap(menuNeeds))){const j=n.k+'|'+n.d;p[j]=Math.max(0,(p[j]||0)-n.q)}return p}
 function cover(rec,guests,p){const ns=sum(needs(rec,guests));let c=0;const miss=[];for(const n of ns){const h=p[n.k+'|'+n.d]||0;c+=Math.min(1,h/n.q);if(h<n.q-.01)miss.push({...n,q:n.q-h})}return{c:ns.length?c/ns.length:1,miss,ns}}
@@ -92,15 +99,20 @@ function nuovoPosto(c,x={}){const k=COURSES.indexOf(c),i=prop.dishes.findIndex(d
 function rNum(){if(prop){for(const c of COURSES)nPort[c]=prop.dishes.filter(d=>d.course===c).length}if(!prop||prop.dishes.length)LS.set('chefPortate',nPort);
   $('cNum').innerHTML=COURSES.map(c=>`<div class="np${nPort[c]?' si':''}">${ICO[c]}<span class="grow">${PLUR[c]}</span><button type="button" data-a="nMeno" data-id="${c}" aria-label="Meno ${PLUR[c]}"${nPort[c]?'':' disabled'}>−</button><b>${nPort[c]}</b><button type="button" data-a="nPiu" data-id="${c}" aria-label="Più ${PLUR[c]}"${nPort[c]>11?' disabled':''}>+</button></div>`).join('')}
 function propose(man){const guests=Math.round(num($('guests').value));const cs=COURSES.flatMap(c=>Array(nPort[c]||0).fill(c));if(!(guests>0)||!cs.length){toast(guests>0?'Scegli almeno un piatto':'Scrivi quanti coperti');return}
-  prop={guests,date:$('mdate').value||today(),av:picked('avoid'),alt:altre($('avAlt').value),man:!!man,dishes:cs.map(c=>({course:c,skip:0}))};render();if(innerWidth<821)$('pOut').scrollIntoView({block:'start'})}
+  prop={guests,date:$('mdate').value||today(),av:picked('avoid'),alt:altre($('avAlt').value),man:!!man,tutti:tuttiScelto(),dishes:cs.map(c=>({course:c,skip:0}))};render();if(innerWidth<821)$('pOut').scrollIntoView({block:'start'})}
 /* piatti: con id = scelto dallo chef, senza id = proposto (o ancora vuoto se il menu è scritto a mano) */
 function solve(){const p=freePool();prop.dishes.sort((a,b)=>COURSES.indexOf(a.course)-COURSES.indexOf(b.course));for(const d of prop.dishes)if(d.id&&!D.recipes.has(d.id))d.id=null;const used=new Set(prop.dishes.map(d=>d.id).filter(Boolean));
-  for(const d of prop.dishes){d.n=0;d.x=null;
-    if(d.id){const r={...D.recipes.get(d.id),id:d.id},v=cover(r,prop.guests,p);d.course=portata(r);d.x={r,v,s:soon(v.ns)}}
-    else if(!prop.man){const l=rank(d.course,prop.av,prop.guests,p,used);d.n=l.length;d.x=l.length?l[d.skip%l.length]:null;if(d.x)used.add(d.x.r.id)}
-    if(d.x)for(const n of d.x.v.ns){const j=n.k+'|'+n.d;p[j]=Math.max(0,(p[j]||0)-n.q)}}
+  /* primo giro: ricette da proporre, contando come pieni anche i posti che si stanno riempiendo */
+  const stima=dividi(prop.dishes,prop.guests,prop.tutti),q={...p},scala=v=>{for(const n of v.ns){const j=n.k+'|'+n.d;q[j]=Math.max(0,(q[j]||0)-n.q)}};
+  prop.dishes.forEach((d,i)=>{d.n=0;d.x=null;
+    if(d.id){const r={...D.recipes.get(d.id),id:d.id};d.course=portata(r);d.x={r}}
+    else if(!prop.man){const l=rank(d.course,prop.av,stima[i],q,used);d.n=l.length;d.x=l.length?{r:l[d.skip%l.length].r}:null;if(d.x)used.add(d.x.r.id)}
+    if(d.x)scala(cover(d.x.r,stima[i],q))});
+  /* secondo giro: porzioni definitive solo per i piatti scelti */
+  const pieni=prop.dishes.filter(d=>d.x),por=dividi(pieni,prop.guests,prop.tutti);
+  pieni.forEach((d,i)=>{d.q=por[i];const v=cover(d.x.r,d.q,p);d.x.v=v;d.x.s=soon(v.ns);for(const n of v.ns){const j=n.k+'|'+n.d;p[j]=Math.max(0,(p[j]||0)-n.q)}});
   bozza()}
-const bozza=()=>LS.set('chefBozza',prop&&{...prop,dishes:prop.dishes.map(({course,skip,id})=>({course,skip,id}))});
+const bozza=()=>LS.set('chefBozza',prop&&{...prop,dishes:prop.dishes.map(({course,skip,id,por,pm})=>({course,skip,id,...(pm?{por,pm}:{})}))});
 /* da evitare: i 14 allergeni (contiene o tracce) e le parole libere di «Altro da evitare» */
 const senzaAcc=s=>String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const altre=t=>[...new Set(String(t||'').split(/[,;\n]+/).map(x=>x.trim().toLowerCase()).filter(x=>x.length>1))].slice(0,20);
@@ -110,14 +122,19 @@ const vieta=(r,av,alt)=>[...(r.all||[]).filter(a=>av.includes(a)),...cerca(r,alt
 const tracce=(r,av)=>(r.tr||[]).filter(a=>av.includes(a)&&!(r.all||[]).includes(a));
 const evit=()=>[...prop.av,...(prop.alt||[])];
 /* voci dell'elenco a discesa: prima le ricette per cui c'è più roba in casa */
-function voci(course,scelta){const p=freePool(),usate=new Set(prop.dishes.map(d=>d.x?.r.id).filter(Boolean));
-  return arr('recipes').filter(r=>portata(r)===course).map(r=>({r,v:cover(r,prop.guests,p)})).sort((a,b)=>b.v.c-a.v.c||a.r.name.localeCompare(b.r.name)).map(({r,v})=>{const no=vieta(r,prop.av,prop.alt),tc=tracce(r,prop.av),n=v.miss.length;
+/* porzioni che avrebbe un piatto in piu' in quella portata */
+const porNuovo=c=>dividi([...prop.dishes.filter(d=>d.x),{course:c}],prop.guests,prop.tutti).at(-1);
+function voci(course,scelta,q=porNuovo(course)){const p=freePool(),usate=new Set(prop.dishes.map(d=>d.x?.r.id).filter(Boolean));
+  return arr('recipes').filter(r=>portata(r)===course).map(r=>({r,v:cover(r,q,p)})).sort((a,b)=>b.v.c-a.v.c||a.r.name.localeCompare(b.r.name)).map(({r,v})=>{const no=vieta(r,prop.av,prop.alt),tc=tracce(r,prop.av),n=v.miss.length;
     return`<option value="${esc(r.id)}"${r.id===scelta?' selected':usate.has(r.id)?' disabled':''}>${esc(r.name)}${r.id===scelta?'':` (${n?(n===1?'manca 1 ingrediente':'mancano '+n+' ingredienti'):'hai tutto'}${no.length?', contiene '+esc(no.join(', ').toLowerCase()):tc.length?', può contenere tracce di '+esc(tc.join(', ').toLowerCase()):prop.av.length&&!r.ok?', allergeni da controllare':''})`}</option>`}).join('')}
 const attenti=(r,av)=>{const no=vieta(r,av,prop.alt),tc=tracce(r,av),T=l=>esc(l.join(', ').toLowerCase());return no.length?`<p class="hot">Attenzione: contiene ${T(no)}, da evitare.${tc.length?` Può contenere anche tracce di ${T(tc)}.`:''}</p>`:tc.length?`<p class="hot">Attenzione: può contenere tracce di ${T(tc)}, da evitare.</p>`:!av.length||r.ok?'':`<p class="row hot">Allergeni non ancora controllati. <button data-a="allerg" data-r="${esc(r.id)}">Controlla</button></p>`};
+/* sotto l'ultimo piatto della portata: quante porzioni in tutto, se lo chef le ha cambiate o non tornano coi coperti */
+function contaPor(c){const l=prop.dishes.filter(d=>d.course===c&&d.x),t=l.reduce((a,d)=>a+d.q,0),mano=l.some(d=>d.pm);if(!l.length||!mano&&(prop.tutti||t===prop.guests))return'';
+  return`<p class="row mut conta">${prop.tutti?'Porzioni cambiate a mano.':`In tutto ${t} porzioni per ${prop.guests} coperti.`}${mano?`<button class="txt" data-a="porReset" data-id="${c}">${prop.tutti?'Una per coperto':'Dividi in parti uguali'}</button>`:''}</p>`}
 function piatto(d,i){const x=d.x,ha=arr('recipes').some(r=>portata(r)===d.course);
   const D1=prop.dishes,primo=D1[i-1]?.course!==d.course,ultimo=D1[i+1]?.course!==d.course,altri=D1.some(y=>y!==d&&y.course===d.course&&y.x);
-  return`${primo?`<h3 class="gr">${PLUR[d.course]||esc(d.course)}</h3>`:''}<div class="dish"><div>${ha?`<select id="ps${i}" aria-label="${esc(d.course)}" data-i="${i}" class="${x?'pieno':''}"><option value="">Scegli la ricetta…</option>${voci(d.course,x?.r.id)}</select>`:'<p>Nessuna ricetta in questa portata.</p>'}
-  ${x?`${x.s.length?`<p class="usa">Usa ${x.s.slice(0,3).map(s=>esc(s.name)+(s.n===0?' (oggi)':s.n===1?' (domani)':` (${s.n} giorni)`)).join(', ')}</p>`:''}<p class="${ok(x.v)}">${missTxt(x.v.miss)}</p>${attenti(x.r,prop.av)}`:prop.man||!ha?'':`<p>${daContr(d.course,prop.av,prop.alt).length?(altri?'Nessun\'altra ricetta':'Nessuna ricetta')+' con allergeni già controllati':(altri?'Nessun\'altra ricetta':'Nessuna ricetta')+' da proporre'+(evit().length?' senza '+esc(evit().join(', ').toLowerCase()):'')}.</p>`}${prop.man||!ultimo?'':avvisoAll(d.course)}</div>
+  return`${primo?`<h3 class="gr">${PLUR[d.course]||esc(d.course)}</h3>`:''}<div class="dish"><div>${ha?`<select id="ps${i}" aria-label="${esc(d.course)}" data-i="${i}" class="${x?'pieno':''}"><option value="">Scegli la ricetta…</option>${voci(d.course,x?.r.id,x?d.q:undefined)}</select>`:'<p>Nessuna ricetta in questa portata.</p>'}
+  ${x?`<div class="por"><button data-a="porMeno" data-id="${i}" aria-label="Meno porzioni di ${esc(x.r.name)}"${d.q>1?'':' disabled'}>−</button><label><input id="po${i}" data-p="${i}" inputmode="numeric" value="${d.q}" aria-label="Porzioni di ${esc(x.r.name)}"> ${d.q===1?'porzione':'porzioni'}</label><button data-a="porPiu" data-id="${i}" aria-label="Più porzioni di ${esc(x.r.name)}">+</button></div>${x.s.length?`<p class="usa">Usa ${x.s.slice(0,3).map(s=>esc(s.name)+(s.n===0?' (oggi)':s.n===1?' (domani)':` (${s.n} giorni)`)).join(', ')}</p>`:''}<p class="${ok(x.v)}">${missTxt(x.v.miss)}</p>${attenti(x.r,prop.av)}`:prop.man||!ha?'':`<p>${daContr(d.course,prop.av,prop.alt).length?(altri?'Nessun\'altra ricetta':'Nessuna ricetta')+' con allergeni già controllati':(altri?'Nessun\'altra ricetta':'Nessuna ricetta')+' da proporre'+(evit().length?' senza '+esc(evit().join(', ').toLowerCase()):'')}.</p>`}${prop.man||!ultimo?'':avvisoAll(d.course)}${ultimo?contaPor(d.course):''}</div>
   <div class="az">${!prop.man&&(d.n>1||d.id)?`<button data-a="swap" data-id="${i}">Cambia</button>`:''}<button class="txt" data-a="viaPiatto" data-id="${i}" aria-label="Togli ${esc(x?x.r.name:d.course)}">Togli</button></div></div>`}
 const missTxt=m=>m.length?'Manca: '+m.map(x=>esc(x.name)+' '+fmt(x.q,x.d)).join(', '):'Hai tutto';
 const ok=v=>v.miss.length?'mut':'';
@@ -147,7 +164,7 @@ const bollo=n=>{const t=tipo(n);return`<span class="bollo t-${t[0]}">${t[2]}</sp
 /* disegno */
 function render(){for(const b of document.querySelectorAll('nav button')){b.dataset.tab===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');$(b.dataset.tab).hidden=b.dataset.tab!==tab}
   $('names').innerHTML=[...new Set([...arr('items').map(i=>i.name),...arr('recipes').flatMap(r=>(r.ing||[]).map(i=>i.name))])].sort().map(n=>`<option value="${esc(n)}">`).join('');
-  ({frigo:rFrigo,ricette:rRec,menu:rMenu,spesa:rShop})[tab]()}
+  ({frigo:rFrigo,ricette:rRec,menu:rMenu,spesa:rShop})[tab]();if(kId&&$('dCarta').open)cartaVista()}
 const none=()=>!D.items.size&&!D.recipes.size&&!D.menus.size&&!D.shop.size;
 const demoOn=()=>COLS.some(c=>arr(c).some(x=>x.demo));
 function rFrigo(){const q=key($('qf').value),z=zona,quanti=x=>arr('items').filter(i=>!finito(i)&&(!x||i.zone===x)).length;
@@ -172,7 +189,7 @@ function rMenu(){if(prop)solve();rNum();
   <label class="piu">Aggiungi un piatto<select id="psNuovo"><option value="">Scegli dal ricettario…</option>${COURSES.map(c=>{const v=voci(c);return v?`<optgroup label="${PLUR[c]}">${v}</optgroup>`:''}).join('')}</select></label>
   <div class="row" style="margin-top:16px">${prop.dishes.some(d=>d.x)?`<button class="go" data-a="saveMenu">${prop.mid?'Salva le modifiche':'Salva il menu'}</button>`:''}<button data-a="viaBozza">${prop.mid?'Annulla modifiche':'Scarta'}</button></div>${evit().length?`<p class="mut" style="margin-top:12px">Il filtro usa gli allergeni scritti nelle ricette${prop.alt?.length?' e cerca «'+esc(prop.alt.join(', '))+'» nei nomi degli ingredienti':''}. Controlla sempre etichette e contaminazioni.</p>`:''}`;
   const l=arr('menus').sort((a,b)=>(!!a.done-!!b.done)||(a.done?(a.date<b.date?1:-1):(a.date<b.date?-1:1)));
-  $('mOut').innerHTML=l.length?l.map(m=>`<div class="mn"><div class="row"><h3 class="grow">${esc(dt(m.date))}, ${esc(m.guests)} coperti</h3>${m.done?'<span class="mut">Cucinato</span>':`<button class="go" data-a="cook" data-id="${esc(m.id)}">Cucinato, scala le scorte</button><button data-a="modMenu" data-id="${esc(m.id)}">Modifica</button>`}<button class="txt" data-a="delMenu" data-id="${esc(m.id)}">Elimina</button></div>${COURSES.map(c=>[c,m.dishes.filter(d=>(COURSES.includes(d.course)?d.course:'Altro')===c)]).filter(x=>x[1].length).map(([c,ds])=>`<div class="row" style="margin-top:8px"><span class="mut" style="width:76px">${PLUR[c]}</span>${ds.map(d=>D.recipes.has(d.id)?`<button data-a="view" data-id="${esc(d.id)}" data-g="${esc(m.guests)}">${esc(d.name)}</button>`:`<span class="mut">${esc(d.name)} (ricetta eliminata)</span>`).join('')}</div>`).join('')}${avMenu(m)}</div>`).join(''):'<p class="mut">I menu che salvi compaiono qui e riempiono la lista della spesa.</p>'}
+  $('mOut').innerHTML=l.length?l.map(m=>`<div class="mn"><div class="row"><h3 class="grow">${esc(dt(m.date))}, ${esc(m.guests)} coperti</h3>${m.done?'<span class="mut">Cucinato</span>':''}<button data-a="carta" data-id="${esc(m.id)}">Menu per il cliente</button>${m.done?'':`<button class="go" data-a="cook" data-id="${esc(m.id)}">Cucinato, scala le scorte</button><button data-a="modMenu" data-id="${esc(m.id)}">Modifica</button>`}<button class="txt" data-a="delMenu" data-id="${esc(m.id)}">Elimina</button></div>${COURSES.map(c=>[c,m.dishes.map((d,i)=>({...d,q:porMenu(m)[i]})).filter(d=>(COURSES.includes(d.course)?d.course:'Altro')===c)]).filter(x=>x[1].length).map(([c,ds])=>`<div class="row" style="margin-top:8px"><span class="mut" style="width:76px">${PLUR[c]}</span>${ds.map(d=>D.recipes.has(d.id)?`<button data-a="view" data-id="${esc(d.id)}" data-g="${esc(d.q)}">${esc(d.name)} <span class="mut">${d.q} porz.</span></button>`:`<span class="mut">${esc(d.name)} (ricetta eliminata)</span>`).join('')}</div>`).join('')}${avMenu(m)}</div>`).join(''):'<p class="mut">I menu che salvi compaiono qui e riempiono la lista della spesa.</p>'}
 function shopList(){const p=pool(),o=[];
   for(const n of sum(planned().flatMap(menuNeeds))){const j=n.k+'|'+n.d,h=p[j]||0;p[j]=h-n.q;if(h<n.q-.01)o.push({...n,q:n.q-h,why:'Per i menu salvati'})}
   const mins={};for(const i of arr('items'))if(i.min>0){const [d,f]=BASE[i.unit],j=key(i.name)+'|'+d;if(!mins[j]||mins[j].q<i.min*f)mins[j]={name:i.name,k:key(i.name),d,q:i.min*f}}
@@ -209,14 +226,17 @@ $('fRec').onsubmit=e=>{e.preventDefault();const s=Math.round(num($('rServ').valu
   if(!n||!(s>0)||!(t>=0)||!ing.length){$('rErr').textContent=!ing.length?'Aggiungi almeno un ingrediente.':'Controlla nome, porzioni e minuti.';return}
   if(!$('rConfF').hidden&&!$('rConf').checked){$('rErr').textContent='Confronta le dosi con la foto e spunta la casella.';return}
   $('dRec').close();apply([['recipes',edit||id(),{name:n,course:$('rCourse').value,serv:s,time:t,ing,steps:$('rSteps').value.trim(),all:picked('rAll'),tr:conTr('rAll'),ok:$('rOk').checked}]],n+' salvata')};
-for(const d of document.querySelectorAll('dialog'))d.addEventListener('close',()=>{if(d.id==='dItem')fromShop=null;if(d.id==='dView')view=null;if(d.id==='dFoto')fotoFine()});
+for(const d of document.querySelectorAll('dialog'))d.addEventListener('close',()=>{if(d.id==='dItem')fromShop=null;if(d.id==='dView')view=null;if(d.id==='dFoto')fotoFine();if(d.id==='dCarta')cartaChiudi()});
 $('ask').onsubmit=e=>{e.preventDefault();seBozza(()=>propose())};
 function togli(d){const p=prop;conferma('Togliere '+d.x.r.name+' dal menu?',['La ricetta resta nel ricettario.'],'Sì, togli',()=>{if(prop===p){p.dishes=p.dishes.filter(x=>x!==d);render()}})}
 $('pOut').onchange=e=>{const t=e.target;if(t.id==='psNuovo'){const r=D.recipes.get(t.value);if(!r)return;const c=portata(r),v=prop.dishes.find(d=>d.course===c&&!d.x);if(v)v.id=t.value;else nuovoPosto(c,{id:t.value})}
+  else if(t.dataset.p){const n=Math.round(num(t.value));if(n>0&&n<=9999)cambiaPor(t.dataset.p,n);else render();return}
   else if(t.dataset.i){const d=prop.dishes[t.dataset.i];d.id=t.value||null;if(!t.value)prop.dishes.splice(t.dataset.i,1,{course:d.course,skip:0})}render()};
+function cambiaPor(i,n,b){const d=prop.dishes[i];if(!d?.x)return;d.por=n;d.pm=true;render();if(b)(document.querySelector(`[data-a=${b}][data-id="${i}"]:not(:disabled)`)||$('po'+i))?.focus()}
 /* coperti, data e allergeni valgono subito anche per il menu aperto */
-$('guests').onchange=$('mdate').onchange=$('avoid').onchange=$('avAlt').onchange=()=>{if(!prop)return;const g=Math.round(num($('guests').value));if(g>0)prop.guests=g;if($('mdate').value)prop.date=$('mdate').value;prop.av=picked('avoid');prop.alt=altre($('avAlt').value);render()};
-function campiMenu(){$('guests').value=prop.guests;$('mdate').value=prop.date;for(const e of $('avoid').querySelectorAll('input'))e.checked=prop.av.includes(e.value);$('avAlt').value=(prop.alt||[]).join(', ')}
+$('guests').onchange=$('mdate').onchange=$('avoid').onchange=$('avAlt').onchange=$('serve').onchange=()=>{LS.set('chefServe',tuttiScelto());if(!prop)return;prop.tutti=tuttiScelto();const g=Math.round(num($('guests').value));if(g>0)prop.guests=g;if($('mdate').value)prop.date=$('mdate').value;prop.av=picked('avoid');prop.alt=altre($('avAlt').value);render()};
+const tuttiScelto=()=>$('serve').querySelector('input:checked')?.value==='tutti',segnaServe=t=>{for(const e of $('serve').querySelectorAll('input'))e.checked=(e.value==='tutti')===!!t};
+function campiMenu(){segnaServe(prop.tutti);$('guests').value=prop.guests;$('mdate').value=prop.date;for(const e of $('avoid').querySelectorAll('input'))e.checked=prop.av.includes(e.value);$('avAlt').value=(prop.alt||[]).join(', ')}
 $('addShop').onsubmit=e=>{e.preventDefault();const p=parse($('shopTxt').value);if(!p)return;$('shopTxt').value='';apply([['shop',id(),p]])};
 for(const i of['qf','qr'])$(i).oninput=render;
 
@@ -258,9 +278,37 @@ async function fotoLeggi(){const b=$('fLeggi'),pz=[...fPezzi,...fBox.map(ritagli
   $('rDub').replaceChildren(...dub.map(t=>{const l=document.createElement('li');l.textContent=t;return l}));
   $('rFoto').hidden=$('rConfF').hidden=false;$('dRec').classList.add('larga');$('rPrep').hidden=!g.prep.length;$('dRec').scrollTop=0}
 if(window.Lettore)$('bFoto').hidden=false;
+/* ==== menu per il cliente ==== */
+let kId=null,kC=null,kPrima='';const copia=x=>JSON.parse(JSON.stringify(x));
+/* nome e descrizione: quelli scritti per questo menu, poi gli ultimi usati altrove, poi il nome della ricetta */
+function cartaNome(d){const w=kC.piatti[d.id];if(w)return w;const x=arr('menus').filter(m=>m.carta?.piatti?.[d.id]).sort((a,b)=>a.date<b.date?1:-1)[0];return x?x.carta.piatti[d.id]:Carta.spezza(D.recipes.get(d.id)?.name||d.name)}
+const cartaPiatti=m=>m.dishes.map(d=>({...d,course:COURSES.includes(d.course)?d.course:'Altro'})).sort((a,b)=>COURSES.indexOf(a.course)-COURSES.indexOf(b.course));
+function cartaApri(i){const m=D.menus.get(i);if(!m)return;kId=i;kC=copia({tit:'Menu',data:true,des:true,all:true,tema:LS.get('chefCarta')||'',piatti:{},...m.carta});kPrima=JSON.stringify(kC);
+  $('kTit').value=kC.tit;$('kData').checked=kC.data;$('kDes').checked=kC.des;$('kAll').checked=kC.all;for(const e of $('kTema').querySelectorAll('input'))e.checked=e.value===kC.tema;
+  $('kPia').innerHTML=cartaPiatti(m).map((d,n)=>{const w=cartaNome(d);return`<div class="kp"><label>${esc(d.course)}<input data-k="nome" data-id="${esc(d.id)}" maxlength="90" value="${esc(w.nome)}" autocomplete="off"></label><input data-k="des" data-id="${esc(d.id)}" maxlength="160" value="${esc(w.des)}" placeholder="Descrizione, facoltativa" aria-label="Descrizione di ${esc(w.nome)}" autocomplete="off"></div>`}).join('');
+  $('dCarta').showModal();$('dCarta').scrollTop=0;cartaVista();document.fonts?.ready.then(()=>kId===i&&cartaVista())}
+function cartaDati(m){const qualcuna=m.dishes.some(d=>D.recipes.get(d.id)?.ok);return{titolo:kC.tit.trim(),quando:kC.data?Carta.data(m.date):'',scuro:kC.tema==='s',avviso:(qualcuna||!kC.all?'':'Per gli allergeni dei piatti chiedete allo chef. ')+'In caso di allergie o intolleranze, avvisate lo chef prima di ordinare.',
+  righe:cartaPiatti(m).map(d=>{const w=cartaNome(d);return{course:d.course,nome:w.nome.trim()||d.name,des:kC.des?w.des.trim():'',all:kC.all&&qualcuna?Carta.allergeni(D.recipes.get(d.id)):''}})}}
+function cartaVista(){const m=D.menus.get(kId);if(!m){$('dCarta').close();return}const box=$('kCarta'),pag=Carta.impagina(box,cartaDati(m)),k=box.clientWidth/box.firstElementChild.offsetWidth;
+  for(const f of box.children){f.style.transform=`scale(${k})`;f.style.marginBottom=(f===box.lastElementChild?0:14)-f.offsetHeight*(1-k)+'px'}
+  $('kPag').textContent=pag>1?'I piatti sono tanti: il menu occupa '+pag+' pagine.':'';
+  const no=kC.all?[...new Set(m.dishes.map(d=>d.id))].filter(i=>D.recipes.has(i)&&!D.recipes.get(i).ok):[];
+  $('kAvv').innerHTML=no.length?`<p class="row hot">${no.length===1?'1 piatto ha':no.length+' piatti hanno'} gli allergeni non ancora controllati: sul foglio il cliente trova scritto di chiedere allo chef. <button data-a="allerg" data-r="${esc(no.join(','))}">Controlla</button></p>`:''}
+function cartaSalva(){const m=D.menus.get(kId);if(!m||!kC||JSON.stringify(kC)===kPrima)return;kPrima=JSON.stringify(kC);apply([['menus',kId,{...m,carta:copia(kC)}]])}
+function cartaChiudi(){cartaSalva();kId=kC=null;$('kCarta').replaceChildren();$('stampa').replaceChildren()}
+$('kForm').addEventListener('input',e=>{const t=e.target,p=t.dataset.k;if(!kC)return;
+  if(p){const m=D.menus.get(kId),d=m?.dishes.find(x=>x.id===t.dataset.id);if(!d)return;kC.piatti[d.id]={...cartaNome(d),[p]:t.value}}
+  else{kC.tit=$('kTit').value;kC.data=$('kData').checked;kC.des=$('kDes').checked;kC.all=$('kAll').checked;if(t.name==='kTema'){kC.tema=t.value;LS.set('chefCarta',t.value)}}
+  cartaVista()});
+/* PC: stampa del browser; tablet: stampa di Android (ponte window.Stampante). Da entrambe si puo' salvare in PDF */
+function cartaStampa(){const m=D.menus.get(kId);if(!m)return;cartaSalva();$('stampa').innerHTML=$('kCarta').innerHTML.replaceAll('oroM','oroP');for(const f of $('stampa').children)f.style.transform=f.style.marginBottom='';document.documentElement.classList.toggle('foglioscuro',kC.tema==='s');
+  const nome=('Lo Chèf Bry - '+(kC.tit.trim()||'Menu')+' '+m.date).replace(/[\\/:*?"<>|]/g,' ');
+  if(window.Stampante)window.Stampante.stampa(nome);else{const t=document.title;document.title=nome;addEventListener('afterprint',()=>{document.title=t},{once:true});print()}}
+addEventListener('resize',()=>{if(kId)cartaVista()});
 const ACT={
+ carta:i=>cartaApri(i),stampa:()=>cartaStampa(),
  rivedi:()=>{$('dSync').close();scrollTo(0,0);introVia();firma(apreNuovo.cloneNode(true))},
- allerg:(c,b)=>{coda=b.dataset.r?[b.dataset.r]:daContr(c,b.dataset.av?prop.av:[],b.dataset.av?prop.alt:[]).sort((a,b)=>COURSES.indexOf(portata(a))-COURSES.indexOf(portata(b))||a.name.localeCompare(b.name)).map(r=>r.id);qui=0;if(coda.length){$('dAll').showModal();allMostra()}},
+ allerg:(c,b)=>{coda=b.dataset.r?b.dataset.r.split(','):daContr(c,b.dataset.av?prop.av:[],b.dataset.av?prop.alt:[]).sort((a,b)=>COURSES.indexOf(portata(a))-COURSES.indexOf(portata(b))||a.name.localeCompare(b.name)).map(r=>r.id);qui=0;if(coda.length){$('dAll').showModal();allMostra()}},
  aSi:()=>{const i=coda[qui],v=D.recipes.get(i);if(v)apply([['recipes',i,{...v,all:picked('aAll'),tr:conTr('aAll'),ok:true}]]);qui++;allMostra()},aSalta:()=>{qui++;allMostra()},aPrima:()=>{qui=Math.max(0,qui-1);allMostra()},
  foto:()=>{fParte='ing';fotoFine();fotoStato();$('fErr').textContent='';$('dFoto').showModal()},fParte:p=>{fParte=p;fotoStato()},fVia:()=>{fBox.pop();fotoDisegna()},fLeggi:()=>fotoLeggi(),
  fRuota:()=>{const c=tela(fSrc.height,fSrc.width),x=c.getContext('2d');x.translate(c.width,0);x.rotate(Math.PI/2);x.drawImage(fSrc,0,0);fSrc=c;fBox=[];fotoVista()},
@@ -272,13 +320,14 @@ const ACT={
  delItem:()=>{const e=edit,n=D.items.get(e)?.name;conferma('Eliminare '+n+'?',['Sparisce dalle scorte.'],'Sì, elimina',()=>{$('dItem').close();if(D.items.has(e))apply([['items',e,null]],n+' eliminato')})},
  delRec:()=>{const e=edit,n=D.recipes.get(e)?.name,u=planned().filter(m=>m.dishes.some(d=>d.id===e)).length;conferma('Eliminare la ricetta '+n+'?',['Sparisce dal ricettario.',u?(u===1?'È usata in un menu salvato':'È usata in '+u+' menu salvati')+': i suoi ingredienti usciranno dalla spesa.':''],'Sì, elimina',()=>{$('dRec').close();if(D.recipes.has(e))apply([['recipes',e,null]],n+' eliminata')})},
  inc:i=>bump(i,1),dec:i=>bump(i,-1),view:(i,b)=>showView(i,+b.dataset.g||D.recipes.get(i).serv),vg:n=>showView(view.i,Math.max(1,view.g+ +n)),
+ porMeno:i=>cambiaPor(i,Math.max(1,prop.dishes[i].q-1),'porMeno'),porPiu:i=>cambiaPor(i,prop.dishes[i].q+1,'porPiu'),porReset:c=>{for(const d of prop.dishes)if(d.course===c){delete d.por;delete d.pm}render()},
  swap:i=>{const d=prop.dishes[i];if(d.id)d.id=null;else d.skip++;render()},
  nPiu:c=>{if(prop)nuovoPosto(c);else nPort[c]=Math.min(12,nPort[c]+1);render();document.querySelector(`[data-a=nPiu][data-id="${c}"]`)?.focus()},
  nMeno:c=>{if(!prop)nPort[c]=Math.max(0,nPort[c]-1);else{const p=prop,prima=[...p.dishes],l=prima.filter(d=>d.course===c),d=l.findLast(d=>!d.x)||l.findLast(d=>!d.id)||l.at(-1);if(d?.id){togli(d);return}if(d)p.dishes=prima.filter(x=>x!==d)}render()},
  aMano:()=>seBozza(()=>propose(true)),viaPiatto:i=>{const d=prop.dishes[i];if(d.x)togli(d);else{prop.dishes.splice(i,1);render()}},
  viaBozza:()=>{const via=()=>{prop=null;bozza();render()},n=prop.dishes.filter(d=>d.x).length;if(!n&&!prop.mid)via();else if(prop.mid)conferma('Annullare le modifiche?',['Il menu salvato resta com\'era prima.'],'Sì, annulla le modifiche',via);else conferma('Scartare questo menu?',['Non è ancora salvato: '+(n===1?'il piatto scelto andrà perso.':'i '+n+' piatti scelti andranno persi.')],'Sì, scarta',via)},
- modMenu:i=>seBozza(()=>{const m=D.menus.get(i);if(!m)return;prop={guests:m.guests,date:m.date,av:m.av||[],alt:m.alt||[],man:true,mid:i,dishes:m.dishes.filter(d=>D.recipes.has(d.id)).map(d=>({course:d.course,skip:0,id:d.id}))};campiMenu();render();$('pOut').scrollIntoView({block:'start'})}),
- saveMenu:()=>{const mid=prop.mid&&D.menus.has(prop.mid)?prop.mid:id(),m={date:prop.date,guests:prop.guests,done:false,av:prop.av,alt:prop.alt||[],dishes:prop.dishes.filter(d=>d.x).map(d=>({id:d.x.r.id,name:d.x.r.name,course:d.course}))},fai=()=>{prop=null;bozza();apply([['menus',mid,m]],'Menu salvato, la spesa è aggiornata')};
+ modMenu:i=>seBozza(()=>{const m=D.menus.get(i);if(!m)return;prop={guests:m.guests,date:m.date,av:m.av||[],alt:m.alt||[],man:true,mid:i,tutti:!!m.tutti,dishes:m.dishes.filter(d=>D.recipes.has(d.id)).map(d=>({course:d.course,skip:0,id:d.id,...(d.pm?{por:d.por,pm:true}:{})}))};campiMenu();render();$('pOut').scrollIntoView({block:'start'})}),
+ saveMenu:()=>{const mid=prop.mid&&D.menus.has(prop.mid)?prop.mid:id(),m={date:prop.date,guests:prop.guests,done:false,av:prop.av,alt:prop.alt||[],tutti:!!prop.tutti,...(D.menus.get(mid)?.carta?{carta:D.menus.get(mid).carta}:{}),dishes:prop.dishes.filter(d=>d.x).map(d=>({id:d.x.r.id,name:d.x.r.name,course:d.course,por:d.q,...(d.pm?{pm:true}:{})}))},fai=()=>{prop=null;bozza();apply([['menus',mid,m]],'Menu salvato, la spesa è aggiornata')};
   if(prop.mid===mid)conferma('Salvare le modifiche?',['Sostituisce il menu salvato: '+chi(D.menus.get(mid))+'.','Diventa: '+chi(m)+'.'],'Sì, salva',fai,false);else fai()},
  delMenu:i=>{const m=D.menus.get(i);conferma('Eliminare questo menu?',[chi(m)+'.',m.done?'È già stato cucinato: le scorte non cambiano.':'I suoi ingredienti usciranno dalla spesa.'],'Sì, elimina',()=>{if(D.menus.has(i)){if(prop?.mid===i){prop=null;bozza()}apply([['menus',i,null]],'Menu eliminato')}})},
  cook:i=>{const m=D.menus.get(i),c=cotto(m),fin=c.ops.filter(o=>o[2]&&finito(o[2])).map(o=>o[2].name);
@@ -348,7 +397,7 @@ const APK=location.host==='appassets.androidplatform.net';
 async function aggiorna(){if(!APK||!BUILD.repo)return;try{const r=await fetch('https://api.github.com/repos/'+BUILD.repo+'/releases/latest');if(!r.ok)return;const n=+String((await r.json()).tag_name).slice(1);
   if(n>BUILD.n){$('updA').href='https://github.com/'+BUILD.repo+'/releases/latest/download/ChefBryApp.apk';$('upd').hidden=false}}catch{}}
 if(!APK&&'serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
-S=unisci(S,LS.get('chefDati'));CFG=LS.get('chefCfg');dirty=!!LS.get('chefDirty');carica();{const b=LS.get('chefBozza');if(b&&b.date>=today()&&b.guests>0&&Array.isArray(b.dishes)&&Array.isArray(b.av)){prop=b;if(prop.mid&&!D.menus.has(prop.mid))delete prop.mid;campiMenu()}}status();render();sync();aggiorna();
+S=unisci(S,LS.get('chefDati'));CFG=LS.get('chefCfg');dirty=!!LS.get('chefDirty');carica();segnaServe(LS.get('chefServe'));{const b=LS.get('chefBozza');if(b&&b.date>=today()&&b.guests>0&&Array.isArray(b.dishes)&&Array.isArray(b.av)){prop=b;if(prop.mid&&!D.menus.has(prop.mid))delete prop.mid;campiMenu()}}status();render();sync();aggiorna();
 setInterval(sync,60000);setInterval(aggiorna,6*36e5);addEventListener('online',sync);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();sync()}});
 addEventListener('storage',e=>{if(e.key==='chefDati'){S=unisci(S,LS.get('chefDati'));carica();render()}if(e.key==='chefCfg'){CFG=LS.get('chefCfg');err='';status()}});

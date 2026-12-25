@@ -219,3 +219,40 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
 [data-stile=A] :is(.sp,.mn,.dish,.avviso,.foot,.scelta,.row) button:not(.txt,.nm,.go,.via,.step *,.np *):active{transform:translateY(2px);box-shadow:inset 0 1px 0 var(--filo)}
 [data-stile=A] header #sBtn{box-shadow:inset 0 1px 0 #ffffff40,0 2px 0 #06382c}
 [data-stile=B] .finiti .it{padding:12px 8px}
+
+/* porzioni di ogni piatto nel menu */
+.por{display:flex;align-items:center;gap:8px;margin:2px 0 6px}.por button{width:44px;padding:0;font-size:21px}.por label{display:flex;align-items:center;gap:8px;font-weight:600}.por input{width:76px;text-align:center;font-weight:700;font-size:18px;padding:8px 4px}
+.conta{margin-top:10px!important;font-size:15px}.mn .row button .mut{font-weight:500}
+/* ==== menu per il cliente ==== */
+@font-face{font-family:MenuCB;font-weight:600;src:url(menu.woff) format("woff")}
+@font-face{font-family:MenuCB;font-style:italic;font-weight:500;src:url(menu-corsivo.woff) format("woff")}
+#dCarta{width:min(1180px,calc(100vw - 20px))}
+#kGrid{display:grid;gap:22px;align-items:start}#kForm{display:grid;gap:16px}
+#kPia{display:grid;gap:14px}.kp{display:grid;gap:6px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+#kVista{width:min(400px,100%);margin:auto;order:-1}
+@media(min-width:860px){#kGrid{grid-template-columns:minmax(0,1fr) minmax(0,460px)}#kVista{width:100%;margin:0;order:0;position:sticky;top:18px}}
+#kCarta .foglio{border-radius:14px;box-shadow:0 14px 34px -8px #0009,0 0 0 2px #0002}#kCarta{padding-bottom:4px}
+.foglio{--oro:#8c6414;--ink2:#2b2a24;--mut2:#5d5747;--car:#fbf7ec;position:relative;box-sizing:border-box;width:210mm;height:296.8mm;padding:19mm 24mm 24mm;background:var(--car);color:var(--ink2);font-family:MenuCB,"Times New Roman",serif;text-align:center;transform-origin:0 0;overflow:hidden;font-size:calc(var(--s,1)*16px);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.foglio.scuro{--oro:#e6c25a;--ink2:#f6f1e0;--mut2:#cfd9cb;--car:#0b3f33}
+.foglio::before{content:"";position:absolute;inset:9mm;border:1px solid var(--oro);outline:1px solid var(--oro);outline-offset:-1.6mm;pointer-events:none}
+.foglio .corpo{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:1.35em}
+.foglio .corpo>*{flex:none}
+.foglio .fir{width:88mm;height:auto;display:block}
+.foglio :is(h1,h2,h3,p){margin:0;font-family:inherit;overflow-wrap:anywhere}
+.foglio h1{font-size:2.05em;font-weight:600;letter-spacing:.02em;line-height:1.1;margin-top:-.25em}
+.foglio .quando{font-size:1.2em;font-style:italic;font-weight:500;color:var(--mut2);margin-top:-.9em}
+.foglio .fregio{width:58mm;color:var(--oro);display:block;margin:0 auto}
+.foglio .corpo h1{flex-basis:auto!important}
+.foglio section{display:grid;gap:.75em;width:100%}
+.foglio h2{font-size:1.12em;font-weight:600;letter-spacing:.24em;text-indent:.24em;text-transform:uppercase;color:var(--oro);line-height:1.2}
+.foglio .pia{break-inside:avoid}
+.foglio h3{font-size:1.62em;font-weight:600;line-height:1.14}
+.foglio .des{font-size:1.2em;font-style:italic;font-weight:500;line-height:1.22;margin-top:.1em}
+.foglio .alg{font-size:max(.92em,11.5px);font-weight:600;color:var(--mut2);line-height:1.25;margin-top:.3em}
+.foglio .avv{position:absolute;left:24mm;right:24mm;bottom:14mm;font-size:14px;font-style:italic;font-weight:500;color:var(--mut2)}
+.foglio.segue .fir{width:58mm}
+#stampa{display:none}
+@page{size:A4;margin:0}
+#kT:focus{outline:0;box-shadow:none}
+@media print{:root{color-scheme:light!important}html.foglioscuro{background:#0b3f33!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}html:not(.foglioscuro),body{background:none!important}html,body{margin:0!important;padding:0!important;height:auto!important}body::before{display:none!important}
+ body>*{display:none!important}body>#stampa:not(:empty){display:block!important}#stampa .foglio{break-after:page}#stampa .foglio:last-child{break-after:auto}}

@@ -72,8 +72,8 @@ jobs:
       - name: File sempre allineati alla versione
         run: |
           cd app/src/main/assets/www
-          sed -i -E "s/(href|src)=\"(style\.css|build\.js|sync\.js|foto\.js|intro\.js|firma\.js|app\.js)\"/\1=\"\2?v=$BUILD_N\"/g" index.html
-          test "$(grep -oE '\?v=[0-9]+' index.html | wc -l)" -eq 7
+          sed -i -E "s/(href|src)=\"(style\.css|build\.js|sync\.js|foto\.js|intro\.js|firma\.js|carta\.js|app\.js)\"/\1=\"\2?v=$BUILD_N\"/g" index.html
+          test "$(grep -oE '\?v=[0-9]+' index.html | wc -l)" -eq 8
       - uses: actions/upload-pages-artifact@v3
         with:
           path: app/src/main/assets/www

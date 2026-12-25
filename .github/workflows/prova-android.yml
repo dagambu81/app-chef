@@ -31,4 +31,15 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
-          script: gradle --no-daemon :app:connectedDebugAndroidTest
+          emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim -gpu guest -memory 4096
+          script: |
+            gradle --no-daemon :app:connectedDebugAndroidTest
+            adb pull /sdcard/Download/stampa.png stampa.png || true
+      # la schermata della stampa (dati di esempio) finisce anche nel registro, ridotta
+      - run: test -s stampa.png && python3 -m pip -q install pillow && python3 -c "from PIL import Image;i=Image.open('stampa.png').convert('RGB');i.thumbnail((1000,1000));i.save('s.jpg',quality=55)" && echo "IMG $(base64 -w0 s.jpg) FINE"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stampa
+          path: stampa.png
+          if-no-files-found: ignore
