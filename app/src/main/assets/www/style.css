@@ -135,16 +135,16 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
 #dConf .scelta button:not(.go){background:var(--soft)}#dConf .scelta .via{background:#a3260f!important;color:#fff}
 
 /* firma d'apertura */
-#apre{display:none;position:fixed;inset:0;z-index:99;overflow:hidden;animation:fine 0s 2.4s forwards}
+#apre{display:none;position:fixed;inset:0;z-index:99;overflow:hidden}
 .intro #apre{display:block}
-#apre i{position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,#0b4a3b,#052019 75%);animation:svela .6s 1.75s ease-in-out both}
-#apre svg{position:absolute;left:0;top:0;width:min(78vw,660px);overflow:visible;transform-origin:0 0;animation:vola .75s 1.6s cubic-bezier(.7,0,.15,1) both}
-#apre path{fill:url(#oroF);stroke:url(#oroF);stroke-width:12;stroke-linejoin:round;stroke-dasharray:1;animation:traccia .85s cubic-bezier(.5,0,.3,1) both,riempi .5s .55s ease-out both}
-#apre path:nth-of-type(2){animation-delay:70ms,620ms}#apre path:nth-of-type(3){animation-delay:140ms,690ms}#apre path:nth-of-type(4){animation-delay:210ms,760ms}#apre path:nth-of-type(5){animation-delay:280ms,830ms}#apre path:nth-of-type(6){animation-delay:350ms,900ms}#apre path:nth-of-type(7){animation-delay:420ms,970ms}#apre path:nth-of-type(8){animation-delay:490ms,1040ms}#apre path:nth-of-type(9){animation-delay:560ms,1110ms}
-.intro h1 svg{animation:arriva 2.36s steps(1,end) both}
-@keyframes vola{from{transform:translate(calc(50vw - 50%),calc(48vh - 50%))}to{transform:translate(var(--x,36px),var(--y,18px)) scale(var(--s,.4))}}
-@keyframes traccia{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
-@keyframes riempi{from{fill-opacity:0}}
-@keyframes svela{to{opacity:0}}
-@keyframes arriva{from{opacity:0}to{opacity:1}}
-@keyframes fine{to{visibility:hidden}}
+.intro h1 svg{opacity:0}
+#apre i{position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,#0b4a3b,#052019 75%)}
+.nome{position:absolute;left:0;top:0;width:min(76vw,660px);aspect-ratio:5001/1203;transform-origin:0 0;transform:translate(calc(50vw - 50%),calc(49vh - 50%)) rotate(-4deg)}
+.nome canvas{position:absolute;left:-2.6%;top:-8.396%;width:105.979%;height:141.313%}
+.nome svg{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.va i{animation:svela .6s .1s ease-in-out both}
+.va .nome{animation:vola .7s cubic-bezier(.7,0,.15,1) both}
+.va canvas{animation:svela .3s ease-out both}
+.va svg{animation:svela .12s reverse both}
+@keyframes vola{to{transform:translate(var(--x),var(--y)) rotate(0) scale(var(--s))}}
+@keyframes svela{from{opacity:1}to{opacity:0}}
