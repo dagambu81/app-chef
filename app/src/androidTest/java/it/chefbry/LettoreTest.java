@@ -29,7 +29,7 @@ public class LettoreTest {
             r[0] = v;
             fine.countDown();
         }));
-        assertTrue("javascript senza risposta", fine.await(20, TimeUnit.SECONDS));
+        fine.await(10, TimeUnit.SECONDS); // se la pagina si sta caricando la risposta puo' andare persa: vale null e attendi() riprova
         return r[0];
     }
 

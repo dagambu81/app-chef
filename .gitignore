@@ -6,3 +6,4 @@ local.properties
 *.pfx
 *.jks
 CHIAVE_*.txt
+__pycache__/

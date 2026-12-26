@@ -19,7 +19,7 @@ $('intro').onchange=e=>{try{localStorage.chefIntro=e.target.checked?'si':'no'}ca
 function segnaStile(){const s=document.documentElement.dataset.stile;for(const e of $('stile').querySelectorAll('input'))e.checked=e.value===s;$('temaNota').hidden=s!=='C'}
 segnaStile();$('stile').onchange=e=>{document.documentElement.dataset.stile=e.target.value;try{localStorage.chefStile=e.target.value}catch{}segnaStile()};
 const ZONE=['Frigo','Congelatore','Dispensa'];let zona='';try{if(ZONE.includes(localStorage.chefZona))zona=localStorage.chefZona}catch{}
-let S=vuoto(),CFG=null,dirty=false,busy=false,last=0,err='',tab='frigo',edit=null,fromShop=null,prop=null,view=null;
+let S=vuoto(),CFG=null,dirty=false,busy=false,last=0,err='',tab='oggi',edit=null,fromShop=null,prop=null,view=null;
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const plus=n=>{const d=new Date;d.setDate(d.getDate()+n);return ymd(d)};
 const today=()=>ymd(new Date);
@@ -164,7 +164,32 @@ const bollo=n=>{const t=tipo(n);return`<span class="bollo t-${t[0]}">${t[2]}</sp
 /* disegno */
 function render(){for(const b of document.querySelectorAll('nav button')){b.dataset.tab===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');$(b.dataset.tab).hidden=b.dataset.tab!==tab}
   $('names').innerHTML=[...new Set([...arr('items').map(i=>i.name),...arr('recipes').flatMap(r=>(r.ing||[]).map(i=>i.name))])].sort().map(n=>`<option value="${esc(n)}">`).join('');
-  ({frigo:rFrigo,ricette:rRec,menu:rMenu,spesa:rShop})[tab]();if(kId&&$('dCarta').open){cartaVista();cartaMiniPoi()}}
+  if(tab!=='oggi')$('oOut').innerHTML='';({oggi:rOggi,frigo:rFrigo,ricette:rRec,menu:rMenu,spesa:rShop})[tab]();if(kId&&$('dCarta').open){cartaVista();cartaMiniPoi()}}
+/* ==== pagina Oggi ==== */
+const oggiVoci=()=>{const v=LS.get('chefOggi');return Array.isArray(v)?v:['menu','scade','idee','spesa']};
+function rOggi(){const vedi=oggiVoci(),p=planned().sort((a,b)=>a.date<b.date?-1:1),oggi=p.filter(m=>m.date===today()),poi=oggi.length?[]:p.slice(0,1),aperti=arr('menus').filter(m=>!m.done&&m.date<today()).sort((a,b)=>a.date<b.date?1:-1),
+  g=new Date().toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'}),vivi=arr('items').filter(i=>!finito(i)),scad=vivi.filter(i=>days(i.exp)<=3).sort((a,b)=>a.exp<b.exp?-1:1),out=[];
+  const menu=m=>`<div class="ogm"><p class="mut">${m.date===today()?'':esc(dt(m.date))+', '}${esc(m.guests)} coperti</p>${COURSES.map(c=>[c,m.dishes.map((d,i)=>({...d,q:porMenu(m)[i]})).filter(d=>(COURSES.includes(d.course)?d.course:'Altro')===c)]).filter(x=>x[1].length).map(([c,ds])=>`<div class="ogp"><span class="mut">${PLUR[c]}</span><div>${ds.map(d=>D.recipes.has(d.id)?`<button class="lin" data-a="view" data-id="${esc(d.id)}" data-g="${esc(d.q)}">${esc(d.name)}<span class="mut">${d.q} ${d.q===1?'porzione':'porzioni'}</span></button>`:`<p class="lin">${esc(d.name)}<span class="mut">ricetta eliminata</span></p>`).join('')}</div></div>`).join('')}${avMenu(m)}<div class="row"><button class="go" data-a="cook" data-id="${esc(m.id)}">Cucinato, scala le scorte</button><button data-a="carta" data-id="${esc(m.id)}">Menu per il cliente</button></div></div>`;
+  if(vedi.includes('menu'))out.push(`<section class="ask og largo"><h2>${oggi.length?'Menu di oggi':poi.length?'Prossimo menu':'Menu di oggi'}</h2>${[...oggi,...poi].map(menu).join('')||`<p>Nessun menu in programma.</p><div class="row"><button class="go" data-tab="menu">Componi un menu</button></div>`}${aperti.length?`<p class="row hot"><span class="grow">${aperti.length===1?'Il menu di '+esc(dt(aperti[0].date))+' non è segnato come cucinato':aperti.length+' menu passati non sono segnati come cucinati'}: le scorte non sono state scalate.</span><button data-tab="menu">Vedi</button></p>`:''}</section>`);
+  if(vedi.includes('scade')){const n=8;out.push(`<section class="ask og"><h2>Da usare subito</h2>${scad.length?`<div>${scad.slice(0,n).map(i=>`<button class="lin" data-a="editItem" data-id="${esc(i.id)}">${esc(i.name)}<span class="${days(i.exp)<=1?'hot':'mut'}">${nf(i.qty)} ${esc(i.unit)}, ${esc(when(i.exp).toLowerCase())}</span></button>`).join('')}</div>${scad.length>n?`<p class="mut">E altri ${scad.length-n} prodotti.</p>`:''}<div class="row"><button data-tab="frigo">Apri le scorte</button></div>`:vivi.length?'<p>Niente in scadenza nei prossimi 3 giorni.</p>':'<p>Le scorte sono vuote.</p><div class="row"><button class="go" data-a="newItem">Aggiungi ingrediente</button></div>'}</section>`)}
+  if(vedi.includes('idee')){const q=freePool(),l=arr('recipes').map(r=>{const v=cover(r,r.serv,q),s=soon(v.ns);return{r,v,s,k:s.reduce((t,x)=>t+(x.n<=3?3:1),0)}}).filter(x=>x.s.some(y=>y.n<=3)&&x.v.c>=.5).sort((a,b)=>b.v.c*4+b.k-a.v.c*4-a.k).slice(0,4);
+    if(l.length)out.push(`<section class="ask og"><h2>Ricette per usarlo</h2><div>${l.map(x=>`<button class="lin" data-a="view" data-id="${esc(x.r.id)}">${esc(x.r.name)}<span class="mut">Usa ${esc(x.s.filter(y=>y.n<=3).slice(0,3).map(y=>y.name).join(', '))}. ${x.v.miss.length?(x.v.miss.length===1?'Manca 1 ingrediente':'Mancano '+x.v.miss.length+' ingredienti'):'Hai tutto'} per ${esc(x.r.serv)}</span></button>`).join('')}</div></section>`)}
+  if(vedi.includes('spesa')){const a=[...shopList().map(x=>[x.name,x.q?fmt(x.q,x.d):'']),...arr('shop').map(x=>[x.name,x.qty?nf(x.qty)+' '+x.unit:''])],n=8;out.push(`<section class="ask og"><h2>Da comprare</h2>${a.length?`<div>${a.slice(0,n).map(([t,u])=>`<p class="lin">${esc(t)}<span class="mut">${esc(u)}</span></p>`).join('')}</div>${a.length>n?`<p class="mut">E altri ${a.length-n} prodotti.</p>`:''}<div class="row"><button data-tab="spesa">Apri la spesa</button><button data-a="copy">Copia la lista</button></div>`:'<p>Niente da comprare.</p>'}</section>`)}
+  $('oOut').innerHTML=`<h2 class="ogt">${esc(g[0].toUpperCase()+g.slice(1))}</h2><div class="ogg">${out.join('')||'<p>Scegli cosa mostrare qui in Impostazioni, Pagina iniziale.</p>'}</div>`}
+/* ==== ricetta letta a voce ==== */
+const VOCE='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/></svg>',voVel=()=>LS.get('chefVelocita')||1;
+/* i passaggi hanno le dosi scritte per le porzioni della ricetta: se si cucina per un altro numero va detto */
+const dosiFisse=(r,g)=>g!==r.serv&&/\d\s*(?:g|kg|ml|cl|l|cucchiai\w*|uov\w|tuorl\w)\b/i.test(r.steps||''),avvisoDosi=(r,g)=>dosiFisse(r,g)?`<p class="hot">Le dosi scritte nei passaggi qui sotto sono per ${esc(r.serv)} porzioni. Per ${g} vale l'elenco degli ingredienti.</p>`:'';
+let vo=null;
+function voApri(){const{i,g}=view,r=D.recipes.get(i),{note,passi}=Lettura.passi(r.steps),ing=(r.ing||[]).map(x=>{if(!x.qty)return[x.name,'q.b.'];const[d,f]=BASE[x.unit]||BASE.pz;return[x.name,fmt(x.qty*f*g/(r.serv||1),d)]});
+  if(dosiFisse(r,g))note.unshift(`Attenzione: le dosi dette nei passaggi sono per ${r.serv} porzioni. Per ${g} vale questo elenco.`);
+  vo={n:0,nome:r.name,p:[{h:`<b>Ingredienti per ${g} ${g===1?'porzione':'porzioni'}</b>${note.map(x=>`<small>${esc(x)}</small>`).join('')}<span class="voIng">${ing.map(([a,b])=>`<span>${esc(a)}<b>${esc(b)}</b></span>`).join('')}</span>`,t:`${r.name}. Ingredienti per ${g} ${g===1?'porzione':'porzioni'}. `+ing.map(([a,b])=>a+', '+b.replace(/ pz$/,'')).join('. ')+'. '+note.join(' ')},...passi.map(x=>({h:esc(x),t:x}))]};
+  $('voErr').textContent='';$('dVoce').showModal();Lettura.schermo(true);voMostra()}
+function voMostra(){const c=vo.p[vo.n],tot=vo.p.length-1,ult=vo.n===tot;$('voT').textContent=vo.nome;$('voN').textContent=vo.n?`Passaggio ${vo.n} di ${tot}`:'Prima di iniziare';$('voTxt').innerHTML=c.h;$('voPasso').classList.toggle('elenco',!vo.n);$('voPasso').scrollTop=0;
+  $('voIndietro').disabled=!vo.n;$('voAvanti').textContent=ult?'Fine':vo.n?'Avanti':'Inizia';const on=LS.get('chefVoce')!==false;$('voVoce').textContent=on?'Voce accesa':'Voce spenta';$('voVoce').setAttribute('aria-pressed',on);voDi()}
+function voDi(){if(LS.get('chefVoce')===false){Lettura.ferma();return}Lettura.leggi(vo.p[vo.n].t,voVel(),()=>{$('voErr').textContent=SENZA})}
+const SENZA='Su questo dispositivo manca la voce italiana. Si scarica dalle impostazioni del sistema, alla voce Sintesi vocale. Intanto puoi seguire i passaggi scritti.';
+function voFine(){vo=null;Lettura.ferma();Lettura.schermo(false)}
 const none=()=>!D.items.size&&!D.recipes.size&&!D.menus.size&&!D.shop.size;
 const demoOn=()=>COLS.some(c=>arr(c).some(x=>x.demo));
 function rFrigo(){const q=key($('qf').value),z=zona,quanti=x=>arr('items').filter(i=>!finito(i)&&(!x||i.zone===x)).length;
@@ -203,8 +228,8 @@ function rShop(){const a=shopList(),m=arr('shop');
 function showView(i,g){const r=D.recipes.get(i);if(!r)return;view={i,g};const p=pool();
   $('vOut').innerHTML=`<div><span class="mut">${esc(r.course)}${r.time?', '+esc(r.time)+' min':''}</span><h2 id="vT">${esc(r.name)}</h2></div><div class="step" style="max-width:300px"><button data-a="vg" data-id="-1" style="background:var(--soft)" aria-label="Meno porzioni">−</button><b>${g} porzioni</b><button data-a="vg" data-id="1" style="background:var(--soft)" aria-label="Più porzioni">+</button></div>
   <ul class="ing">${(r.ing||[]).map(x=>{if(!x.qty)return`<li><span>${esc(x.name)}</span><span class="mut">q.b.</span></li>`;const [d,f]=BASE[x.unit]||BASE.pz,q=x.qty*f*g/(r.serv||1),h=key(x.name)==='acqu'?q:p[key(x.name)+'|'+d]||0;return`<li><span>${esc(x.name)}${h<q-.01?`<br><span class="mut">In casa: ${fmt(h,d)}</span>`:''}</span><b class="${h<q-.01?'hot':''}">${fmt(q,d)}</b></li>`}).join('')}</ul>
-  ${r.steps?`<div class="steps">${esc(r.steps)}</div>`:''}<p class="mut">${esc(allTxt(r))}</p>
-  <div class="row foot"><button class="go" data-a="close">Chiudi</button><button data-a="editRec" data-id="${esc(i)}">Modifica</button></div>`;
+  ${avvisoDosi(r,g)}${r.steps?`<div class="steps">${esc(r.steps)}</div>`:''}<p class="mut">${esc(allTxt(r))}</p>
+  <div class="row foot"><button class="go" data-a="voApri">${VOCE}Leggi a voce</button><button data-a="editRec" data-id="${esc(i)}">Modifica</button><button data-a="close">Chiudi</button></div>`;
   $('dView').setAttribute('aria-labelledby','vT');if(!$('dView').open)$('dView').showModal()}
 
 /* moduli */
@@ -226,7 +251,7 @@ $('fRec').onsubmit=e=>{e.preventDefault();const s=Math.round(num($('rServ').valu
   if(!n||!(s>0)||!(t>=0)||!ing.length){$('rErr').textContent=!ing.length?'Aggiungi almeno un ingrediente.':'Controlla nome, porzioni e minuti.';return}
   if(!$('rConfF').hidden&&!$('rConf').checked){$('rErr').textContent='Confronta le dosi con la foto e spunta la casella.';return}
   $('dRec').close();apply([['recipes',edit||id(),{name:n,course:$('rCourse').value,serv:s,time:t,ing,steps:$('rSteps').value.trim(),all:picked('rAll'),tr:conTr('rAll'),ok:$('rOk').checked}]],n+' salvata')};
-for(const d of document.querySelectorAll('dialog'))d.addEventListener('close',()=>{if(d.id==='dItem')fromShop=null;if(d.id==='dView')view=null;if(d.id==='dFoto')fotoFine();if(d.id==='dCarta')cartaChiudi()});
+for(const d of document.querySelectorAll('dialog'))d.addEventListener('close',()=>{if(d.id==='dItem')fromShop=null;if(d.id==='dView')view=null;if(d.id==='dFoto')fotoFine();if(d.id==='dCarta')cartaChiudi();if(d.id==='dVoce')voFine();if(d.id==='dSync')Lettura.ferma()});
 $('ask').onsubmit=e=>{e.preventDefault();seBozza(()=>propose())};
 function togli(d){const p=prop;conferma('Togliere '+d.x.r.name+' dal menu?',['La ricetta resta nel ricettario.'],'Sì, togli',()=>{if(prop===p){p.dishes=p.dishes.filter(x=>x!==d);render()}})}
 $('pOut').onchange=e=>{const t=e.target;if(t.id==='psNuovo'){const r=D.recipes.get(t.value);if(!r)return;const c=portata(r),v=prop.dishes.find(d=>d.course===c&&!d.x);if(v)v.id=t.value;else nuovoPosto(c,{id:t.value})}
@@ -312,6 +337,8 @@ function cartaStampa(){const m=D.menus.get(kId);if(!m)return;cartaSalva();$('sta
 addEventListener('resize',()=>{if(kId){cartaVista();cartaMiniPoi()}});
 const ACT={
  carta:i=>cartaApri(i),stampa:()=>cartaStampa(),
+ voApri:()=>voApri(),voAvanti:()=>{if(vo.n===vo.p.length-1)$('dVoce').close();else{vo.n++;voMostra()}},voIndietro:()=>{if(vo.n){vo.n--;voMostra()}},voRipeti:()=>{LS.set('chefVoce',true);voMostra()},
+ voVoce:()=>{LS.set('chefVoce',LS.get('chefVoce')===false);voMostra()},voProva:()=>{$('voProvaE').textContent='';Lettura.leggi('Inforna a 180 °C per 30-35 minuti.',voVel(),()=>{$('voProvaE').textContent=SENZA})},
  rivedi:()=>{$('dSync').close();scrollTo(0,0);introVia();firma(apreNuovo.cloneNode(true))},
  allerg:(c,b)=>{coda=b.dataset.r?b.dataset.r.split(','):daContr(c,b.dataset.av?prop.av:[],b.dataset.av?prop.alt:[]).sort((a,b)=>COURSES.indexOf(portata(a))-COURSES.indexOf(portata(b))||a.name.localeCompare(b.name)).map(r=>r.id);qui=0;if(coda.length){$('dAll').showModal();allMostra()}},
  aSi:()=>{const i=coda[qui],v=D.recipes.get(i);if(v)apply([['recipes',i,{...v,all:picked('aAll'),tr:conTr('aAll'),ok:true}]]);qui++;allMostra()},aSalta:()=>{qui++;allMostra()},aPrima:()=>{qui=Math.max(0,qui-1);allMostra()},
@@ -389,14 +416,21 @@ const allTxt=r=>{const t=[];if(r.all?.length)t.push('Contiene: '+r.all.join(', '
 const chip=(l,on=[])=>l.map(x=>`<label><input type="checkbox" value="${x}"${on.includes(x)?' checked':''}>${x}</label>`).join('');
 $('avoid').insertAdjacentHTML('beforeend',chip(ALL));$('rAll').insertAdjacentHTML('beforeend',chip(ALL));$('aAll').insertAdjacentHTML('beforeend',chip(ALL));for(const f of['rAll','aAll'])$(f).addEventListener('change',e=>{const t=e.target;metti(t,t.dataset.s==='c'?'t':t.dataset.s==='t'?'':'c')},true);$('aAll').onchange=allDubbi;
 $('rCourse').innerHTML=COURSES.map(c=>`<option>${c}</option>`).join('');
-$('mdate').value=today();try{if($(localStorage.chefTab))tab=localStorage.chefTab}catch{}
+$('mdate').value=today();
+/* pagina iniziale e contenuti di Oggi: scelte del dispositivo */
+const TAB=['oggi','frigo','ricette','menu','spesa'];try{const i=localStorage.chefInizio||'oggi',u=i==='ultima'?localStorage.chefTab:i;if(TAB.includes(u))tab=u}catch{}
+try{$('inizio').value=localStorage.chefInizio||'oggi'}catch{}$('inizio').onchange=e=>{try{localStorage.chefInizio=e.target.value}catch{}};
+for(const e of $('oVoci').querySelectorAll('input'))e.checked=oggiVoci().includes(e.value);$('oVoci').onchange=()=>{LS.set('chefOggi',picked('oVoci'));render()};
+{let c='';try{c=localStorage.chefColore||''}catch{}for(const e of $('colore').querySelectorAll('input'))e.checked=e.value===(c in COLORI?c:'')}
+$('colore').onchange=e=>{applicaColore(e.target.value);try{localStorage.chefColore=e.target.value}catch{}};
+for(const e of $('voVel').querySelectorAll('input'))e.checked=+e.value===voVel();$('voVel').onchange=e=>LS.set('chefVelocita',+e.target.value);
 $('fSync').onsubmit=async e=>{e.preventDefault();const repo=$('sRepo').value.trim().replace(/^https:\/\/github\.com\//,'').replace(/(\.git)?\/?$/,''),token=$('sTok').value.trim()||(repo===CFG?.repo?CFG.token:'');
   if(!/^[\w.-]+\/[\w.-]+$/.test(repo)||!token){$('sErr').textContent=token?'Scrivi il repository come utente/nome.':'Incolla il token.';return}
   $('sGo').disabled=true;$('sErr').textContent='';const cfg={repo,token};
   try{await verifica(cfg);CFG=cfg;err='';LS.set('chefCfg',cfg);$('sTok').value='';$('dSync').close();sync()}catch(x){$('sErr').textContent=x instanceof Offline?'Nessuna connessione a internet.':x.message}
   $('sGo').disabled=false};
 /* tasto Indietro di Android */
-window.indietro=()=>{const d=document.querySelector('dialog[open]');if(d){d.close();return true}if(tab!=='frigo'){tab='frigo';try{localStorage.chefTab=tab}catch{}render();return true}return false};
+window.indietro=()=>{const d=document.querySelector('dialog[open]');if(d){d.close();return true}if(tab!=='oggi'){tab='oggi';try{localStorage.chefTab=tab}catch{}render();return true}return false};
 /* aggiornamenti: solo nell'app Android, il PC prende da solo l'ultima versione */
 const APK=location.host==='appassets.androidplatform.net';
 async function aggiorna(){if(!APK||!BUILD.repo)return;try{const r=await fetch('https://api.github.com/repos/'+BUILD.repo+'/releases/latest');if(!r.ok)return;const n=+String((await r.json()).tag_name).slice(1);
@@ -404,6 +438,6 @@ async function aggiorna(){if(!APK||!BUILD.repo)return;try{const r=await fetch('h
 if(!APK&&'serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
 S=unisci(S,LS.get('chefDati'));CFG=LS.get('chefCfg');dirty=!!LS.get('chefDirty');carica();segnaServe(LS.get('chefServe'));{const b=LS.get('chefBozza');if(b&&b.date>=today()&&b.guests>0&&Array.isArray(b.dishes)&&Array.isArray(b.av)){prop=b;if(prop.mid&&!D.menus.has(prop.mid))delete prop.mid;campiMenu()}}status();render();sync();aggiorna();
 setInterval(sync,60000);setInterval(aggiorna,6*36e5);addEventListener('online',sync);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();sync()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)Lettura.ferma();else{if(vo)Lettura.schermo(true);render();sync()}});
 addEventListener('storage',e=>{if(e.key==='chefDati'){S=unisci(S,LS.get('chefDati'));carica();render()}if(e.key==='chefCfg'){CFG=LS.get('chefCfg');err='';status()}});
 }
