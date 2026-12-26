@@ -44,7 +44,7 @@ public class VoceTest {
         MainActivity a = (MainActivity) in.startActivitySync(new Intent(in.getTargetContext(), MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         web = (WebView) ((ViewGroup) a.findViewById(android.R.id.content)).getChildAt(0);
         for (int i = 0; i < 60 && !js("String(document.readyState+!!window.Voce)").contains("completetrue"); i++) Thread.sleep(1000);
-        js("if(document.querySelector('[data-a=newItem]')&&!document.querySelector('.rc'))document.querySelector('[data-tab=frigo]').click()");
+        js("document.querySelector('[data-tab=frigo]').click()");
         js("if(document.querySelector('[data-a=demo]'))document.querySelector('[data-a=demo]').click()");
         js("document.querySelector('[data-tab=ricette]').click()");
         js("document.querySelector('.rc').click()");
