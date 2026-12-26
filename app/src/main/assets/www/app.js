@@ -40,15 +40,15 @@ function carica(){for(const c of COLS)D[c]=new Map(Object.entries(S[c]).filter((
 let salvaOk=true;
 function salva(){S=unisci(S,LS.get('chefDati'));salvaOk=LS.set('chefDati',S);carica();if(!salvaOk)toast('Memoria del dispositivo piena: modifica non salvata')}
 function status(){const h=last&&new Date(last).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
-  $('state').textContent=!salvaOk?'Non salvato':!CFG?'Solo su questo dispositivo':busy?'Sincronizzo…':err?err:dirty?'Salvato qui, da inviare':h?'Sincronizzato alle '+h:'In attesa'}
-let st;
+  $('state').textContent=!salvaOk?'Non salvato':!CFG?'Solo su questo dispositivo':busy?'Sincronizzo…':err?err:dirty?'Salvato qui, da inviare':fNota?fNota:h?'Sincronizzato alle '+h:'In attesa'}
+let st,fNota='';
 function apply(ops,msg){const inv=ops.map(([c,i])=>[c,i,D[c].get(i)||null]);
   for(const [c,i,v] of ops)S[c][i]={u:Math.max(Date.now(),(S[c][i]?.u||0)+1),v};
-  salva();dirty=true;LS.set('chefDirty',true);status();render();if(msg&&salvaOk)toast(msg,()=>apply(inv));
+  salva();dirty=true;LS.set('chefDirty',true);status();render();if(view&&ops.some(([c,i])=>c==='recipes'&&i===view.i))D.recipes.has(view.i)?showView(view.i,view.g):$('dView').close();if(msg&&salvaOk)toast(msg,()=>apply(inv));
   clearTimeout(st);st=setTimeout(sync,2500)}
 function ricevi(rem){const a=scrivi(S);S=unisci(S,rem);if(scrivi(S)===a)return;salva();if(view)D.recipes.has(view.i)?showView(view.i,view.g):$('dView').close();render()}
 async function sync(){if(!CFG||busy||document.hidden&&!dirty)return;busy=true;status();const cfg=CFG,c0=scrivi(S);let mandato=c0;
-  try{await sincronizza(cfg,()=>{mandato=scrivi(S);return S},ricevi);if(cfg===CFG){err='';last=Date.now();if(mandato===scrivi(S)){dirty=false;LS.set('chefDirty',false)}}}
+  try{await sincronizza(cfg,()=>{mandato=scrivi(S);return S},ricevi);if(cfg===CFG){err='';last=Date.now();if(mandato===scrivi(S)){dirty=false;LS.set('chefDirty',false)}fotoSync()}}
   catch(e){if(cfg===CFG)err=e instanceof Offline?'Offline, salvato qui':e.message}
   busy=false;status();if(dirty&&!err){clearTimeout(st);st=setTimeout(sync,1500)}}
 let tt;function toast(m,undo){clearTimeout(tt);const t=$('toast');t.textContent=m;if(undo){const b=document.createElement('button');b.textContent='Annulla';b.onclick=()=>{t.hidden=true;undo()};t.append(b)}else t.style.paddingRight='';t.hidden=false;tt=setTimeout(()=>t.hidden=true,7000)}
@@ -202,7 +202,7 @@ function rRec(){const q=key($('qr').value),p=pool(),trova=r=>!q||key(r.name).inc
   tutte=arr('recipes').filter(trova).sort((a,b)=>a.name.localeCompare(b.name)),quante=c=>tutte.filter(r=>!c||portata(r)===c).length;
   $('port').innerHTML=['',...COURSES].map(c=>`<button data-a="port" data-id="${c}" aria-pressed="${c===port}">${ICO[c]}<b>${PLUR[c]||'Tutte'}</b> <span>${quante(c)}</span></button>`).join('');
   if(!D.recipes.size){$('rOut').innerHTML='<div class="empty"><h2>Il ricettario è vuoto</h2><p>Scrivi o incolla gli ingredienti uno per riga: l\'app riconosce le dosi e le confronta con le scorte.</p><button class="go" data-a="newRec">Scrivi la prima ricetta</button></div>';return}
-  const card=r=>{const v=cover(r,r.serv,p);return`<button class="rc" data-a="view" data-id="${esc(r.id)}"><span class="bollo c-${COURSES.indexOf(portata(r))}">${ICO[portata(r)]}</span>${r.time?`<span class="mut">${esc(r.time)} min</span>`:''}<h3>${esc(r.name)}</h3><span class="cov"><i style="width:${Math.round(v.c*100)}%"></i></span><span class="mut">${v.miss.length?(v.miss.length===1?'Manca 1 ingrediente':'Mancano '+v.miss.length+' ingredienti'):'Hai tutto'} per ${esc(r.serv)}</span></button>`};
+  const card=r=>{const v=cover(r,r.serv,p);return`<button class="rc" data-a="view" data-id="${esc(r.id)}">${Piatto.mini.has(fotoDi(r))?`<img class="fmini" src="${Piatto.mini.get(fotoDi(r))}" alt="">`:`<span class="bollo c-${COURSES.indexOf(portata(r))}">${ICO[portata(r)]}</span>`}${r.time?`<span class="mut">${esc(r.time)} min</span>`:''}<h3>${esc(r.name)}</h3><span class="cov"><i style="width:${Math.round(v.c*100)}%"></i></span><span class="mut">${v.miss.length?(v.miss.length===1?'Manca 1 ingrediente':'Mancano '+v.miss.length+' ingredienti'):'Hai tutto'} per ${esc(r.serv)}</span></button>`};
   const nc=q?0:daContr(port,[]).length;
   $('rOut').innerHTML=(nc?`<div class="row avviso"><span class="grow">${nc===1?'1 ricetta ha':nc+' ricette hanno'} gli allergeni da controllare${port?' in '+PLUR[port]:''}.</span><button data-a="allerg" data-id="${port}">Controlla allergeni</button></div>`:'')+(COURSES.filter(c=>!port||c===port).map(c=>{const l=tutte.filter(r=>portata(r)===c);return l.length?`<div class="shelf"><h2>${PLUR[c]}</h2><div class="grid">${l.map(card).join('')}</div></div>`:''}).join('')||(q?`<p>Nessuna ricetta trovata${port?' in '+PLUR[port]:''}.</p>`:`<div class="empty"><h2>Ancora niente in ${PLUR[port]}</h2><button class="go" data-a="newRec">Nuova ricetta</button></div>`))}
 /* allergeni da evitare ricordati nel menu salvato, con i piatti da rivedere */
@@ -226,11 +226,36 @@ function shopList(){const p=pool(),o=[];
 function rShop(){const a=shopList(),m=arr('shop');
   $('sOut').innerHTML=a.length||m.length?a.map((x,i)=>`<div class="sp"><div><b>${esc(x.name)}</b> ${x.q?fmt(x.q,x.d):''}<p class="mut">${x.why}</p></div><div class="row"><button data-a="bought" data-id="${i}">Comprato</button>${x.fin&&!x.why.includes('menu')?`<button class="txt" data-a="basta" data-id="${esc(x.fin)}">Non lo ricompro</button>`:''}</div></div>`).join('')+m.map(x=>`<div class="sp"><div><b>${esc(x.name)}</b> ${x.qty?nf(x.qty)+' '+esc(x.unit):''}<p class="mut">Aggiunto a mano</p></div><div class="row"><button data-a="boughtM" data-id="${esc(x.id)}">Comprato</button><button class="txt" data-a="delShop" data-id="${esc(x.id)}">Togli</button></div></div>`).join('')+'<div class="row" style="margin-top:18px"><button data-a="copy">Copia la lista</button></div>':'<div class="empty"><h2>Niente da comprare</h2><p>Qui arrivano da soli gli ingredienti che mancano per i menu salvati e quelli sotto la scorta minima.</p></div>'}
 function showView(i,g){const r=D.recipes.get(i);if(!r)return;view={i,g};const p=pool();
-  $('vOut').innerHTML=`<div><span class="mut">${esc(r.course)}${r.time?', '+esc(r.time)+' min':''}</span><h2 id="vT">${esc(r.name)}</h2></div><div class="step" style="max-width:300px"><button data-a="vg" data-id="-1" style="background:var(--soft)" aria-label="Meno porzioni">−</button><b>${g} porzioni</b><button data-a="vg" data-id="1" style="background:var(--soft)" aria-label="Più porzioni">+</button></div>
+  const fn=fotoDi(r),fq=fn&&Piatto.qui(fn);
+  $('vOut').innerHTML=`${fq?'<button class="vFoto" data-a="piatto" aria-label="Foto del piatto: tocca per vederla intera o cambiarla"><img alt=""></button>':''}<div><span class="mut">${esc(r.course)}${r.time?', '+esc(r.time)+' min':''}</span><h2 id="vT">${esc(r.name)}</h2></div><div class="step" style="max-width:300px"><button data-a="vg" data-id="-1" style="background:var(--soft)" aria-label="Meno porzioni">−</button><b>${g} porzioni</b><button data-a="vg" data-id="1" style="background:var(--soft)" aria-label="Più porzioni">+</button></div>
   <ul class="ing">${(r.ing||[]).map(x=>{if(!x.qty)return`<li><span>${esc(x.name)}</span><span class="mut">q.b.</span></li>`;const [d,f]=BASE[x.unit]||BASE.pz,q=x.qty*f*g/(r.serv||1),h=key(x.name)==='acqu'?q:p[key(x.name)+'|'+d]||0;return`<li><span>${esc(x.name)}${h<q-.01?`<br><span class="mut">In casa: ${fmt(h,d)}</span>`:''}</span><b class="${h<q-.01?'hot':''}">${fmt(q,d)}</b></li>`}).join('')}</ul>
   ${avvisoDosi(r,g)}${r.steps?`<div class="steps">${esc(r.steps)}</div>`:''}<p class="mut">${esc(allTxt(r))}</p>
-  <div class="row foot"><button class="go" data-a="voApri">${VOCE}Leggi a voce</button><button data-a="editRec" data-id="${esc(i)}">Modifica</button><button data-a="close">Chiudi</button></div>`;
+  <div class="row foot"><button class="go" data-a="voApri">${VOCE}Leggi a voce</button>${fq?'':`<button data-a="piatto">${FOTO}Foto del piatto</button>`}<button data-a="editRec" data-id="${esc(i)}">Modifica</button><button data-a="close">Chiudi</button></div>`;
+  if(fq)fotoGrande($('vOut').querySelector('.vFoto img'),fn);
   $('dView').setAttribute('aria-labelledby','vT');if(!$('dView').open)$('dView').showModal()}
+
+/* ==== foto del piatto finito ==== */
+const FOTO='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.500a2 2 0 0 1 2-2h2.500L9 4h6l1.500 2.500H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM8.500 13a3.500 3.500 0 1 0 7 0 3.500 3.500 0 1 0-7 0"/></svg>';
+const fotoDi=r=>Piatto.valido(r?.foto)?r.foto:'';
+let pId=null,pGiro=0,fRete=false,gr={n:'',u:''};
+/* la foto grande resta pronta finché non se ne apre un'altra */
+async function fotoGrande(img,n){img.dataset.n=n;if(gr.n===n){img.src=gr.u;return}const m=Piatto.mini.get(n);if(m)img.src=m;
+  try{const b=await Piatto.grande(n);if(!b||img.dataset.n!==n)return;if(gr.n!==n){const u=URL.createObjectURL(b);if(gr.u)URL.revokeObjectURL(gr.u);gr={n,u}}img.src=gr.u}catch{}}
+/* dopo ogni sincronizzazione riuscita: manda le foto nuove e prende quelle fatte altrove, una alla volta */
+async function fotoSync(){if(fRete||!CFG||!Piatto.pronto())return;fRete=true;const cfg=CFG,usate=()=>new Set(arr('recipes').map(fotoDi).filter(Boolean));let nuove=0;
+  try{for(const n of usate()){if(cfg!==CFG)return;
+      if(!Piatto.qui(n)){const b=await fotoPrendi(cfg,n);if(b){await Piatto.arrivata(n,b,cfg.repo).then(()=>nuove++,()=>{});if(view&&fotoDi(D.recipes.get(view.i))===n)showView(view.i,view.g)}}
+      else if(!Piatto.inviataA(n,cfg.repo)){fNota='Invio le foto…';status();await fotoManda(cfg,n,await Piatto.b64(n));await Piatto.inviata(n,cfg.repo)}}
+    fNota='';await Piatto.pulisci(usate())}
+  catch{fNota=[...usate()].some(n=>Piatto.qui(n)&&!Piatto.inviataA(n,cfg.repo))?'Foto da inviare':''}
+  finally{fRete=false;status();if(nuove&&tab==='ricette')render()}}
+function piattoVista(){const r=D.recipes.get(pId),n=fotoDi(r),qui=n&&Piatto.qui(n);$('pT').textContent=r.name;$('pImg').hidden=!qui;if(qui)fotoGrande($('pImg'),n);else $('pImg').removeAttribute('src');
+  $('pAiuto').textContent=qui?'':n?'La foto è su un altro dispositivo: arriva con la prossima sincronizzazione. Se ne metti una nuova, prende il suo posto.':(scatta?'Scatta il piatto dall\'alto o di tre quarti, con buona luce.':'Scegli una foto del piatto, oppure scattala dal tablet.')+' La ritrovi in cima alla ricetta.';$('pAiuto').hidden=qui;
+  $('pScattaT').textContent=n?'Rifai la foto':'Scatta';$('pVia').hidden=!n}
+async function piattoFoto(e){const f=e.target.files[0],i=pId,g=++pGiro;e.target.value='';if(!f)return;$('pErr').textContent='';$('pAiuto').hidden=false;$('pAiuto').textContent='Preparo la foto…';
+  try{const n=await Piatto.nuova(f,id());if(g!==pGiro)return;const r=D.recipes.get(i);if(!r)return;apply([['recipes',i,{...r,foto:n}]],'Foto salvata');if(pId===i)$('dPiatto').close()}
+  catch(x){if(g!==pGiro)return;if(pId===i){piattoVista();$('pErr').textContent=x?.name==='QuotaExceededError'?'Memoria del dispositivo piena: foto non salvata.':'Non riesco ad aprire questa foto. Provane un\'altra.'}}}
+$('pScatta').onchange=$('pScegli').onchange=piattoFoto;const scatta=!!window.Lettore||matchMedia('(pointer:coarse)').matches;if(!scatta){$('pScatta').parentNode.hidden=true;$('pScegli').parentNode.classList.add('go')}
 
 /* moduli */
 function openItem(i,pre){edit=i||null;const v=i?{...D.items.get(i),...pre}:{name:'',qty:'',unit:'g',zone:zona||'Frigo',exp:'',min:'',...pre};
@@ -250,8 +275,8 @@ $('fItem').onsubmit=e=>{e.preventDefault();const q=num($('iQty').value),m=$('iMi
 $('fRec').onsubmit=e=>{e.preventDefault();const s=Math.round(num($('rServ').value)),n=$('rName').value.trim(),t=$('rTime').value.trim()?Math.round(num($('rTime').value)):0,ing=lines($('rIng').value);
   if(!n||!(s>0)||!(t>=0)||!ing.length){$('rErr').textContent=!ing.length?'Aggiungi almeno un ingrediente.':'Controlla nome, porzioni e minuti.';return}
   if(!$('rConfF').hidden&&!$('rConf').checked){$('rErr').textContent='Confronta le dosi con la foto e spunta la casella.';return}
-  $('dRec').close();apply([['recipes',edit||id(),{name:n,course:$('rCourse').value,serv:s,time:t,ing,steps:$('rSteps').value.trim(),all:picked('rAll'),tr:conTr('rAll'),ok:$('rOk').checked}]],n+' salvata')};
-for(const d of document.querySelectorAll('dialog'))d.addEventListener('close',()=>{if(d.id==='dItem')fromShop=null;if(d.id==='dView')view=null;if(d.id==='dFoto')fotoFine();if(d.id==='dCarta')cartaChiudi();if(d.id==='dVoce')voFine();if(d.id==='dSync')Lettura.ferma()});
+  $('dRec').close();apply([['recipes',edit||id(),{name:n,course:$('rCourse').value,serv:s,time:t,ing,steps:$('rSteps').value.trim(),all:picked('rAll'),tr:conTr('rAll'),ok:$('rOk').checked,...(edit&&fotoDi(D.recipes.get(edit))?{foto:fotoDi(D.recipes.get(edit))}:{})}]],n+' salvata')};
+for(const d of document.querySelectorAll('dialog'))d.addEventListener('close',()=>{if(d.id==='dItem')fromShop=null;if(d.id==='dView')view=null;if(d.id==='dFoto')fotoFine();if(d.id==='dCarta')cartaChiudi();if(d.id==='dVoce')voFine();if(d.id==='dPiatto')pId=null;if(d.id==='dSync')Lettura.ferma()});
 $('ask').onsubmit=e=>{e.preventDefault();seBozza(()=>propose())};
 function togli(d){const p=prop;conferma('Togliere '+d.x.r.name+' dal menu?',['La ricetta resta nel ricettario.'],'Sì, togli',()=>{if(prop===p){p.dishes=p.dishes.filter(x=>x!==d);render()}})}
 $('pOut').onchange=e=>{const t=e.target;if(t.id==='psNuovo'){const r=D.recipes.get(t.value);if(!r)return;const c=portata(r),v=prop.dishes.find(d=>d.course===c&&!d.x);if(v)v.id=t.value;else nuovoPosto(c,{id:t.value})}
@@ -336,6 +361,8 @@ function cartaStampa(){const m=D.menus.get(kId);if(!m)return;cartaSalva();$('sta
   if(window.Stampante)window.Stampante.stampa(nome);else{const t=document.title;document.title=nome;addEventListener('afterprint',()=>{document.title=t},{once:true});print()}}
 addEventListener('resize',()=>{if(kId){cartaVista();cartaMiniPoi()}});
 const ACT={
+ piatto:()=>{pId=view.i;$('pErr').textContent='';piattoVista();$('dPiatto').showModal()},
+ pVia:()=>{const i=pId,r=D.recipes.get(i);conferma('Togliere la foto di '+r.name+'?',['La ricetta resta com\'è.'],'Sì, togli la foto',()=>{const v={...D.recipes.get(i)};delete v.foto;$('dPiatto').close();apply([['recipes',i,v]],'Foto tolta')})},
  carta:i=>cartaApri(i),stampa:()=>cartaStampa(),
  voApri:()=>voApri(),voAvanti:()=>{if(vo.n===vo.p.length-1)$('dVoce').close();else{vo.n++;voMostra()}},voIndietro:()=>{if(vo.n){vo.n--;voMostra()}},voRipeti:()=>{LS.set('chefVoce',true);voMostra()},
  voVoce:()=>{LS.set('chefVoce',LS.get('chefVoce')===false);voMostra()},voProva:()=>{$('voProvaE').textContent='';Lettura.leggi('Inforna a 180 °C per 30-35 minuti.',voVel(),()=>{$('voProvaE').textContent=SENZA})},
@@ -436,7 +463,7 @@ const APK=location.host==='appassets.androidplatform.net';
 async function aggiorna(){if(!APK||!BUILD.repo)return;try{const r=await fetch('https://api.github.com/repos/'+BUILD.repo+'/releases/latest');if(!r.ok)return;const n=+String((await r.json()).tag_name).slice(1);
   if(n>BUILD.n){$('updA').href='https://github.com/'+BUILD.repo+'/releases/latest/download/ChefBryApp.apk';$('upd').hidden=false}}catch{}}
 if(!APK&&'serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
-S=unisci(S,LS.get('chefDati'));CFG=LS.get('chefCfg');dirty=!!LS.get('chefDirty');carica();segnaServe(LS.get('chefServe'));{const b=LS.get('chefBozza');if(b&&b.date>=today()&&b.guests>0&&Array.isArray(b.dishes)&&Array.isArray(b.av)){prop=b;if(prop.mid&&!D.menus.has(prop.mid))delete prop.mid;campiMenu()}}status();render();sync();aggiorna();
+S=unisci(S,LS.get('chefDati'));CFG=LS.get('chefCfg');dirty=!!LS.get('chefDirty');carica();segnaServe(LS.get('chefServe'));{const b=LS.get('chefBozza');if(b&&b.date>=today()&&b.guests>0&&Array.isArray(b.dishes)&&Array.isArray(b.av)){prop=b;if(prop.mid&&!D.menus.has(prop.mid))delete prop.mid;campiMenu()}}status();render();Piatto.inizia().then(()=>{if(Piatto.mini.size)render()},()=>{}).then(sync);aggiorna();
 setInterval(sync,60000);setInterval(aggiorna,6*36e5);addEventListener('online',sync);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)Lettura.ferma();else{if(vo)Lettura.schermo(true);render();sync()}});
 addEventListener('storage',e=>{if(e.key==='chefDati'){S=unisci(S,LS.get('chefDati'));carica();render()}if(e.key==='chefCfg'){CFG=LS.get('chefCfg');err='';status()}});

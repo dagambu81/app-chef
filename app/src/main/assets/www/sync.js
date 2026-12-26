@@ -18,7 +18,7 @@ const scrivi=d=>JSON.stringify({v:1,dati:ordina(d)},null,1);
 const b64=t=>{let s='';for(const b of new TextEncoder().encode(t))s+=String.fromCharCode(b);return btoa(s)};
 const unb64=t=>new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g,'')),c=>c.charCodeAt(0)));
 class Offline extends Error{}
-async function gh(cfg,path,opt={}){const ac=new AbortController,t=setTimeout(()=>ac.abort(),20000);
+async function gh(cfg,path,opt={}){const ac=new AbortController,t=setTimeout(()=>ac.abort(),opt.ms||20000);
   try{return await fetch('https://api.github.com/repos/'+cfg.repo+path,{...opt,cache:'no-store',signal:ac.signal,headers:{Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',Authorization:'Bearer '+cfg.token}})}
   catch{throw new Offline('Offline')}finally{clearTimeout(t)}}
 function errore(r){return Error(r.status===401?'Token scaduto o sbagliato':r.status===403||r.status===429?'GitHub rifiuta l\'accesso: controlla i permessi del token o riprova più tardi':r.status===404?'Repository non trovato, o il token non può vederlo':'Errore GitHub '+r.status)}
@@ -35,3 +35,9 @@ async function sincronizza(cfg,locale,ricevi){await verifica(cfg);
     if(w.ok)return;if(w.status!==409&&w.status!==422)throw errore(w);
     await new Promise(f=>setTimeout(f,300*(n+1)+Math.random()*300))}
   throw Error('GitHub è occupato: riprovo fra poco')}
+/* Foto dei piatti: un file ciascuna, scritto una volta sola. Da usare solo dopo verifica() */
+const fotoVia=n=>'/contents/foto/'+n+'.jpg';
+async function fotoManda(cfg,n,b){for(let k=0;k<5;k++){const r=await gh(cfg,fotoVia(n),{ms:90000,method:'PUT',body:JSON.stringify({message:'Foto di un piatto',content:b})});
+  if(r.ok)return;if(r.status===422){if((await gh(cfg,fotoVia(n),{ms:90000})).ok)return;throw errore(r)}if(r.status!==409)throw errore(r);
+  await new Promise(f=>setTimeout(f,300*(k+1)+Math.random()*300))}throw Error('GitHub è occupato: riprovo fra poco')}
+async function fotoPrendi(cfg,n){const r=await gh(cfg,fotoVia(n),{ms:90000});if(r.status===404)return null;if(!r.ok)throw errore(r);const j=await r.json();return j.encoding==='base64'&&j.content?j.content.replace(/\s/g,''):null}

@@ -49,5 +49,8 @@ L'app invia le modifiche dopo pochi secondi e controlla le novità ogni minuto m
 ## Ricette da foto
 Sul tablet, **Ricette > Da foto**: si scatta la pagina, si racchiudono in un riquadro ingredienti, preparazione e nome, poi si controlla e si salva. Il testo viene letto sul tablet con ML Kit di Google, senza internet; la foto non viene inviata né salvata. ML Kit può mandare a Google statistiche tecniche d'uso, non le immagini.
 
+## Foto del piatto finito
+In una ricetta, **Foto del piatto**: si scatta o si sceglie una foto. L'app la riduce (1600 pixel al massimo) e la tiene sul dispositivo, così si vede anche senza rete; poi la invia nella cartella `foto/` del repository privato dei dati. Togliendola dalla ricetta il file resta su GitHub.
+
 ## Per chi sviluppa
 L'interfaccia è in `app/src/main/assets/www`, usata sia dall'APK sia dal PC. Il progetto si apre con Android Studio. Prove della sincronizzazione: `node test/sync.test.js`. Prove della lettura foto: `node test/foto.test.js`. La prova su emulatore Android parte da sola quando cambia il codice Java.
