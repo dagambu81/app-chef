@@ -87,11 +87,14 @@
 <div id="fLav" hidden><div id="fZone" class="scelte" role="group" aria-label="Parte della ricetta"></div><canvas id="fCan" role="img" aria-label="Foto della pagina"></canvas></div>
 <p class="hot" id="fErr" role="alert"></p>
 <div class="row foot"><button class="go" id="fLeggi" data-a="fLeggi" disabled>Leggi la ricetta</button><button data-a="fRuota" id="fRuota" hidden>Ruota</button><button data-a="fVia" id="fVia" hidden>Togli ultimo riquadro</button><span class="grow"></span><button data-a="close">Annulla</button></div></div></dialog>
+<dialog id="dPiatto" aria-labelledby="pT"><div class="dl"><div><span class="mut">Foto del piatto</span><h2 id="pT" tabindex="-1" autofocus></h2></div>
+<img id="pImg" alt="Foto del piatto finito" hidden><p class="mut" id="pAiuto" role="status"></p><p class="hot" id="pErr" role="alert"></p>
+<div class="row foot"><label class="btn go"><span id="pScattaT">Scatta</span><input id="pScatta" type="file" accept="image/*" capture="environment"></label><label class="btn">Scegli una foto<input id="pScegli" type="file" accept="image/*"></label><button data-a="close">Chiudi</button><span class="grow"></span><button class="txt" id="pVia" data-a="pVia">Togli la foto</button></div></div></dialog>
 <dialog id="dVoce" aria-labelledby="voT"><div class="dl"><div class="row"><div class="grow"><p class="mut" id="voN"></p><h2 id="voT"></h2></div><button data-a="voVoce" id="voVoce" aria-pressed="true">Voce accesa</button><button data-a="close">Chiudi</button></div>
 <button id="voPasso" data-a="voAvanti" aria-label="Avanti"><span id="voTxt" aria-live="polite"></span></button>
 <p class="hot" id="voErr" role="status"></p>
 <div class="row foot"><button data-a="voIndietro" id="voIndietro">Indietro</button><button data-a="voRipeti">Ripeti</button><button class="go grow" data-a="voAvanti" id="voAvanti">Avanti</button></div></div></dialog>
 <dialog id="dView"><div class="dl" id="vOut"></div></dialog>
 <div id="toast" role="status" hidden></div>
-<script src="build.js"></script><script src="sync.js"></script><script src="foto.js"></script><script src="firma.js"></script><script src="carta.js"></script><script src="voce.js"></script><script src="app.js"></script>
+<script src="build.js"></script><script src="sync.js"></script><script src="foto.js"></script><script src="firma.js"></script><script src="carta.js"></script><script src="voce.js"></script><script src="piatto.js"></script><script src="app.js"></script>
 <div id="stampa" aria-hidden="true"></div></body></html>
