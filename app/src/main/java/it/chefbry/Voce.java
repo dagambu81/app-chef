@@ -61,7 +61,16 @@ public class Voce {
     /** Manda alla pagina le voci italiane pronte: vociPronte([{id, soloRete}]). */
     @JavascriptInterface
     public void elenco() {
+        elenco(6);
+    }
+
+    /** Appena avviato, il motore puo' non avere ancora le voci: si richiede fino a sei volte. */
+    private void elenco(int prove) {
         quandoPronta(false, mio -> {
+            if (italiano && prove > 1 && italiane().isEmpty()) {
+                web.postDelayed(() -> elenco(prove - 1), 700);
+                return;
+            }
             JSONArray l = new JSONArray();
             TreeMap<String, Boolean> m = new TreeMap<>();
             for (Voice v : italiane()) m.merge(base(v), v.isNetworkConnectionRequired(), (a, b) -> a && b);
