@@ -60,27 +60,34 @@
 <fieldset class="chips"><label><input type="checkbox" id="rOk">Allergeni controllati</label></fieldset><p class="mut">Finché non confermi, la ricetta non viene proposta quando c'è un allergene da evitare.</p>
 <p class="hot" id="rErr" role="alert"></p>
 <div class="row foot"><button class="go">Salva</button><button type="button" data-a="close">Annulla</button><span class="grow"></span><button type="button" class="txt" id="rDel" data-a="delRec">Elimina</button></div></form></dialog>
-<dialog id="dSync" aria-labelledby="sT"><form class="dl" id="fSync"><h2 id="sT">Impostazioni</h2>
-<h3>Aspetto</h3>
+<dialog id="dSync" aria-labelledby="sT"><div class="dl" id="imp">
+<div class="impT"><button type="button" class="txt" data-a="impVai" data-id="" id="impSu"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Impostazioni</button><h2 id="sT" tabindex="-1" autofocus>Impostazioni</h2></div>
+<div class="impG"><div id="impN" role="navigation" aria-label="Sezioni delle impostazioni"><button type="button" data-a="impVai" data-id="aspetto"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.500 0 2-1 1.700-2.100-.4-1.400.3-2.400 1.800-2.400H18a3 3 0 0 0 3-3C21 7.500 17 3 12 3zM7.500 12h.01M9.500 7.800h.01M14.500 7.800h.01"/></svg><span><b>Aspetto</b><small id="imp-aspetto"></small></span></button><button type="button" data-a="impVai" data-id="pagina"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7M6 9.500V20h12V9.500M10 20v-6h4v6"/></svg><span><b>Pagina iniziale</b><small id="imp-pagina"></small></span></button><button type="button" data-a="impVai" data-id="voce"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/></svg><span><b>Lettura a voce</b><small id="imp-voce"></small></span></button><button type="button" data-a="impVai" data-id="sync"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M6 9a7 7 0 0 1 11.500-2L20 12M4 12l2.500 5A7 7 0 0 0 18 15"/></svg><span><b>Sincronizzazione</b><small id="imp-sync"></small></span></button><button type="button" data-a="impVai" data-id="novita"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500l2.300 5.700 6.200.5-4.700 4 1.500 6L12 16.400 6.700 19.700l1.500-6-4.700-4 6.200-.5z"/></svg><span><b>Novità</b><small id="imp-novita"></small></span></button></div><div id="impP">
+<section data-imp="aspetto" aria-labelledby="impH-aspetto" hidden><h3 id="impH-aspetto">Aspetto</h3>
 <fieldset class="chips tinte" id="colore"><legend>Colore dell'app su questo dispositivo</legend><label><input type="radio" name="colore" value=""><i style="--a:#0b5d4b;--b:#c8f250"></i>Basilico</label><label><input type="radio" name="colore" value="ardesia"><i style="--a:#3e535b;--b:#e6c25a"></i>Ardesia</label><label><input type="radio" name="colore" value="notte"><i style="--a:#335078;--b:#e6c25a"></i>Notte</label><label><input type="radio" name="colore" value="vinaccia"><i style="--a:#753a47;--b:#e6c25a"></i>Vinaccia</label></fieldset>
 <fieldset class="chips" id="stile"><legend>Stile delle schede su questo dispositivo</legend><label><input type="radio" name="stile" value="A">Rilievo</label><label><input type="radio" name="stile" value="B">Porcellana</label><label><input type="radio" name="stile" value="C">Vetro e oro</label><label><input type="radio" name="stile" value="0">Semplice</label></fieldset>
-<fieldset class="chips" id="tema"><legend>Aspetto su questo dispositivo</legend><label><input type="radio" name="tema" value="light">Chiaro</label><label><input type="radio" name="tema" value="dark">Scuro</label><label><input type="radio" name="tema" value="">Automatico</label></fieldset>
+<fieldset class="chips" id="tema"><legend>Chiaro o scuro su questo dispositivo</legend><label><input type="radio" name="tema" value="light">Chiaro</label><label><input type="radio" name="tema" value="dark">Scuro</label><label><input type="radio" name="tema" value="">Automatico</label></fieldset>
 <p class="mut" id="temaNota" hidden>Vetro e oro è sempre scuro: Chiaro e Automatico valgono per gli altri stili.</p>
-<div class="row chips"><label><input type="checkbox" id="intro">Animazione all'apertura</label><button type="button" data-a="rivedi">Rivedila</button></div>
-<h3>Pagina iniziale</h3>
+<div class="row chips"><label><input type="checkbox" id="intro">Animazione all'apertura</label><button type="button" data-a="rivedi">Rivedila</button></div></section>
+<section data-imp="pagina" aria-labelledby="impH-pagina" hidden><h3 id="impH-pagina">Pagina iniziale</h3>
 <label>All'apertura mostra<select id="inizio"><option value="oggi">Oggi</option><option value="frigo">Scorte</option><option value="ricette">Ricette</option><option value="menu">Menu</option><option value="spesa">Spesa</option><option value="ultima">L'ultima scheda usata</option></select></label>
-<fieldset class="chips" id="oVoci"><legend>Nella pagina Oggi</legend><label><input type="checkbox" value="menu">Menu del giorno</label><label><input type="checkbox" value="scade">Cosa scade</label><label><input type="checkbox" value="idee">Ricette per usarlo</label><label><input type="checkbox" value="spesa">Cosa comprare</label></fieldset>
-<h3>Ricetta letta a voce</h3>
-<fieldset class="chips" id="voVel"><legend>Velocità</legend><label><input type="radio" name="voVel" value="0.8">Lenta</label><label><input type="radio" name="voVel" value="1">Normale</label><label><input type="radio" name="voVel" value="1.25">Veloce</label></fieldset><div class="row"><button type="button" data-a="voProva">Prova la voce</button><span class="hot" id="voProvaE" role="status"></span></div>
-<h3>Sincronizzazione GitHub</h3>
-<p>I dati restano sempre su questo dispositivo. Con GitHub diventano gli stessi su tablet e PC, e ogni modifica resta nello storico.</p>
+<fieldset class="chips" id="oVoci"><legend>Nella pagina Oggi</legend><label><input type="checkbox" value="menu">Menu del giorno</label><label><input type="checkbox" value="scade">Cosa scade</label><label><input type="checkbox" value="idee">Ricette per usarlo</label><label><input type="checkbox" value="spesa">Cosa comprare</label></fieldset></section>
+<section data-imp="voce" aria-labelledby="impH-voce" hidden><h3 id="impH-voce">Lettura a voce</h3>
+<fieldset class="chips" id="voVoci"><legend>Voce su questo dispositivo</legend></fieldset><p class="mut" id="voNota"></p>
+<div class="row chips"><label><input type="checkbox" id="voRete">Usa le voci via internet</label></div><p class="mut">Di solito sono più naturali. Il testo della ricetta passa dai server di Google o Microsoft, che lo trasformano in voce. Senza rete, o se spegni questa scelta, legge la voce del dispositivo.</p>
+<fieldset class="chips" id="voVel"><legend>Velocità</legend><label><input type="radio" name="voVel" value="0.8">Lenta</label><label><input type="radio" name="voVel" value="1">Normale</label><label><input type="radio" name="voVel" value="1.25">Veloce</label></fieldset><div class="row"><button type="button" class="go" data-a="voProva">Prova la voce</button><button type="button" data-a="voAltre" id="voAltre" hidden>Scarica altre voci</button></div><p class="hot" id="voProvaE" role="status"></p></section>
+<section data-imp="sync" aria-labelledby="impH-sync" hidden><h3 id="impH-sync">Sincronizzazione</h3>
+<form id="fSync"><p>I dati restano sempre su questo dispositivo. Con GitHub diventano gli stessi su tablet e PC, e ogni modifica resta nello storico.</p>
 <label>Repository privato dei dati<input id="sRepo" placeholder="tuo-utente/app-chef-dati" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>
 <label>Token di accesso<input id="sTok" type="password" autocomplete="off"></label>
 <p class="mut">Crea il token su GitHub in Settings, Developer settings, Fine-grained tokens. Limitalo a questo solo repository, con permesso Contents: Read and write. Resta salvato solo su questo dispositivo.</p>
 <p class="hot" id="sErr" role="alert"></p>
 <div class="row"><button id="sGo">Collega</button><button type="button" class="txt" id="sOff" data-a="unlink">Scollega</button></div>
-<p class="mut" id="ver"></p>
-<div class="row foot"><button type="button" class="go" data-a="close">Chiudi</button><span class="mut grow">Le scelte si salvano da sole.</span></div></form></dialog>
+</form></section>
+<section data-imp="novita" aria-labelledby="impH-novita" hidden><h3 id="impH-novita">Novità</h3>
+<p class="mut" id="ver"></p><div id="nOut"></div></section>
+</div></div>
+<div class="row foot"><button type="button" class="go" data-a="close">Chiudi</button><span class="mut grow">Le scelte si salvano da sole.</span></div></div></dialog>
 <dialog id="dFoto" aria-labelledby="fT"><div class="dl"><h2 id="fT">Ricetta da una foto</h2>
 <div class="row"><label class="btn go">Scatta<input id="fScatta" type="file" accept="image/*" capture="environment"></label><label class="btn">Scegli una foto<input id="fScegli" type="file" accept="image/*"></label></div>
 <p class="mut" id="fAiuto"></p>
@@ -96,5 +103,5 @@
 <div class="row foot"><button data-a="voIndietro" id="voIndietro">Indietro</button><button data-a="voRipeti">Ripeti</button><button class="go grow" data-a="voAvanti" id="voAvanti">Avanti</button></div></div></dialog>
 <dialog id="dView"><div class="dl" id="vOut"></div></dialog>
 <div id="toast" role="status" hidden></div>
-<script src="build.js"></script><script src="sync.js"></script><script src="foto.js"></script><script src="firma.js"></script><script src="carta.js"></script><script src="voce.js"></script><script src="piatto.js"></script><script src="app.js"></script>
+<script src="build.js"></script><script src="sync.js"></script><script src="foto.js"></script><script src="firma.js"></script><script src="carta.js"></script><script src="voce.js"></script><script src="piatto.js"></script><script src="novita.js"></script><script src="app.js"></script>
 <div id="stampa" aria-hidden="true"></div></body></html>

@@ -52,5 +52,11 @@ Sul tablet, **Ricette > Da foto**: si scatta la pagina, si racchiudono in un riq
 ## Foto del piatto finito
 In una ricetta, **Foto del piatto**: si scatta o si sceglie una foto. L'app la riduce (1600 pixel al massimo) e la tiene sul dispositivo, così si vede anche senza rete; poi la invia nella cartella `foto/` del repository privato dei dati. Togliendola dalla ricetta il file resta su GitHub.
 
+## Voce
+Sul tablet l'app usa le voci italiane di Google (o quelle del sistema, se mancano), sul PC quelle del browser: in Microsoft Edge sono le più naturali. Con "Usa le voci via internet" il testo della ricetta passa dai server di Google o Microsoft; senza rete legge la voce del dispositivo.
+
+## Novità
+Ogni versione pubblicata si descrive in `app/src/main/assets/www/novita.js`: l'app la mostra in Impostazioni > Novità.
+
 ## Per chi sviluppa
 L'interfaccia è in `app/src/main/assets/www`, usata sia dall'APK sia dal PC. Il progetto si apre con Android Studio. Prove della sincronizzazione: `node test/sync.test.js`. Prove della lettura foto: `node test/foto.test.js`. La prova su emulatore Android parte da sola quando cambia il codice Java.
