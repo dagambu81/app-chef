@@ -40,7 +40,7 @@ function carica(){for(const c of COLS)D[c]=new Map(Object.entries(S[c]).filter((
 let salvaOk=true;
 function salva(){S=unisci(S,LS.get('chefDati'));salvaOk=LS.set('chefDati',S);carica();if(!salvaOk)toast('Memoria del dispositivo piena: modifica non salvata')}
 function status(){const h=last&&new Date(last).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
-  $('state').textContent=!salvaOk?'Non salvato':!CFG?'Solo su questo dispositivo':busy?'Sincronizzo…':err?err:dirty?'Salvato qui, da inviare':fNota?fNota:h?'Sincronizzato alle '+h:'In attesa'}
+  if($('dSync').open)setTimeout(impRiassunto);$('state').textContent=!salvaOk?'Non salvato':!CFG?'Solo su questo dispositivo':busy?'Sincronizzo…':err?err:dirty?'Salvato qui, da inviare':fNota?fNota:h?'Sincronizzato alle '+h:'In attesa'}
 let st,fNota='';
 function apply(ops,msg){const inv=ops.map(([c,i])=>[c,i,D[c].get(i)||null]);
   for(const [c,i,v] of ops)S[c][i]={u:Math.max(Date.now(),(S[c][i]?.u||0)+1),v};
@@ -175,19 +175,19 @@ function rOggi(){const vedi=oggiVoci(),p=planned().sort((a,b)=>a.date<b.date?-1:
   if(vedi.includes('idee')){const q=freePool(),l=arr('recipes').map(r=>{const v=cover(r,r.serv,q),s=soon(v.ns);return{r,v,s,k:s.reduce((t,x)=>t+(x.n<=3?3:1),0)}}).filter(x=>x.s.some(y=>y.n<=3)&&x.v.c>=.5).sort((a,b)=>b.v.c*4+b.k-a.v.c*4-a.k).slice(0,4);
     if(l.length)out.push(`<section class="ask og"><h2>Ricette per usarlo</h2><div>${l.map(x=>`<button class="lin" data-a="view" data-id="${esc(x.r.id)}">${esc(x.r.name)}<span class="mut">Usa ${esc(x.s.filter(y=>y.n<=3).slice(0,3).map(y=>y.name).join(', '))}. ${x.v.miss.length?(x.v.miss.length===1?'Manca 1 ingrediente':'Mancano '+x.v.miss.length+' ingredienti'):'Hai tutto'} per ${esc(x.r.serv)}</span></button>`).join('')}</div></section>`)}
   if(vedi.includes('spesa')){const a=[...shopList().map(x=>[x.name,x.q?fmt(x.q,x.d):'']),...arr('shop').map(x=>[x.name,x.qty?nf(x.qty)+' '+x.unit:''])],n=8;out.push(`<section class="ask og"><h2>Da comprare</h2>${a.length?`<div>${a.slice(0,n).map(([t,u])=>`<p class="lin">${esc(t)}<span class="mut">${esc(u)}</span></p>`).join('')}</div>${a.length>n?`<p class="mut">E altri ${a.length-n} prodotti.</p>`:''}<div class="row"><button data-tab="spesa">Apri la spesa</button><button data-a="copy">Copia la lista</button></div>`:'<p>Niente da comprare.</p>'}</section>`)}
-  $('oOut').innerHTML=`<h2 class="ogt">${esc(g[0].toUpperCase()+g.slice(1))}</h2><div class="ogg">${out.join('')||'<p>Scegli cosa mostrare qui in Impostazioni, Pagina iniziale.</p>'}</div>`}
+  const nn=novitaNuove();$('oOut').innerHTML=`${nn.length?`<div class="row avviso nn"><span class="grow"><b>${nn.length===1?'Novità':'Novità dell\'app'}</b><br>${esc(nn.slice(0,3).map(n=>n.t).join(', '))}${nn.length>3?' e altro':''}</span><button data-a="vediNovita">Vedi</button><button class="txt" data-a="novitaOk">Nascondi</button></div>`:''}<h2 class="ogt">${esc(g[0].toUpperCase()+g.slice(1))}</h2><div class="ogg">${out.join('')||'<p>Scegli cosa mostrare qui in Impostazioni, Pagina iniziale.</p>'}</div>`}
 /* ==== ricetta letta a voce ==== */
-const VOCE='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/></svg>',voVel=()=>LS.get('chefVelocita')||1;
+const VOCE='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/></svg>',voVel=()=>LS.get('chefVelocita')||1,voOpz=()=>({vel:voVel(),voce:LS.get('chefVoceId')||'',rete:LS.get('chefVoceRete')!==false});
 /* i passaggi hanno le dosi scritte per le porzioni della ricetta: se si cucina per un altro numero va detto */
 const dosiFisse=(r,g)=>g!==r.serv&&/\d\s*(?:g|kg|ml|cl|l|cucchiai\w*|uov\w|tuorl\w)\b/i.test(r.steps||''),avvisoDosi=(r,g)=>dosiFisse(r,g)?`<p class="hot">Le dosi scritte nei passaggi qui sotto sono per ${esc(r.serv)} porzioni. Per ${g} vale l'elenco degli ingredienti.</p>`:'';
 let vo=null;
 function voApri(){const{i,g}=view,r=D.recipes.get(i),{note,passi}=Lettura.passi(r.steps),ing=(r.ing||[]).map(x=>{if(!x.qty)return[x.name,'q.b.'];const[d,f]=BASE[x.unit]||BASE.pz;return[x.name,fmt(x.qty*f*g/(r.serv||1),d)]});
   if(dosiFisse(r,g))note.unshift(`Attenzione: le dosi dette nei passaggi sono per ${r.serv} porzioni. Per ${g} vale questo elenco.`);
-  vo={n:0,nome:r.name,p:[{h:`<b>Ingredienti per ${g} ${g===1?'porzione':'porzioni'}</b>${note.map(x=>`<small>${esc(x)}</small>`).join('')}<span class="voIng">${ing.map(([a,b])=>`<span>${esc(a)}<b>${esc(b)}</b></span>`).join('')}</span>`,t:`${r.name}. Ingredienti per ${g} ${g===1?'porzione':'porzioni'}. `+ing.map(([a,b])=>a+', '+b.replace(/ pz$/,'')).join('. ')+'. '+note.join(' ')},...passi.map(x=>({h:esc(x),t:x}))]};
+  vo={n:0,nome:r.name,p:[{h:`<b>Ingredienti per ${g} ${g===1?'porzione':'porzioni'}</b>${note.map(x=>`<small>${esc(x)}</small>`).join('')}<span class="voIng">${ing.map(([a,b])=>`<span>${esc(a)}<b>${esc(b)}</b></span>`).join('')}</span>`,t:`${r.name}. Ingredienti per ${g} ${g===1?'porzione':'porzioni'}. `+Lettura.ingredienti(ing)+' '+note.join(' ')},...passi.map(x=>({h:esc(x),t:x}))]};
   $('voErr').textContent='';$('dVoce').showModal();Lettura.schermo(true);voMostra()}
 function voMostra(){const c=vo.p[vo.n],tot=vo.p.length-1,ult=vo.n===tot;$('voT').textContent=vo.nome;$('voN').textContent=vo.n?`Passaggio ${vo.n} di ${tot}`:'Prima di iniziare';$('voTxt').innerHTML=c.h;$('voPasso').classList.toggle('elenco',!vo.n);$('voPasso').scrollTop=0;
   $('voIndietro').disabled=!vo.n;$('voAvanti').textContent=ult?'Fine':vo.n?'Avanti':'Inizia';const on=LS.get('chefVoce')!==false;$('voVoce').textContent=on?'Voce accesa':'Voce spenta';$('voVoce').setAttribute('aria-pressed',on);voDi()}
-function voDi(){if(LS.get('chefVoce')===false){Lettura.ferma();return}Lettura.leggi(vo.p[vo.n].t,voVel(),()=>{$('voErr').textContent=SENZA})}
+function voDi(){if(LS.get('chefVoce')===false){Lettura.ferma();return}Lettura.leggi(vo.p[vo.n].t,voOpz(),()=>{$('voErr').textContent=SENZA})}
 const SENZA='Su questo dispositivo manca la voce italiana. Si scarica dalle impostazioni del sistema, alla voce Sintesi vocale. Intanto puoi seguire i passaggi scritti.';
 function voFine(){vo=null;Lettura.ferma();Lettura.schermo(false)}
 const none=()=>!D.items.size&&!D.recipes.size&&!D.menus.size&&!D.shop.size;
@@ -256,6 +256,28 @@ async function piattoFoto(e){const f=e.target.files[0],i=pId,g=++pGiro;e.target.
   try{const n=await Piatto.nuova(f,id());if(g!==pGiro)return;const r=D.recipes.get(i);if(!r)return;apply([['recipes',i,{...r,foto:n}]],'Foto salvata');if(pId===i)$('dPiatto').close()}
   catch(x){if(g!==pGiro)return;if(pId===i){piattoVista();$('pErr').textContent=x?.name==='QuotaExceededError'?'Memoria del dispositivo piena: foto non salvata.':'Non riesco ad aprire questa foto. Provane un\'altra.'}}}
 $('pScatta').onchange=$('pScegli').onchange=piattoFoto;const scatta=!!window.Lettore||matchMedia('(pointer:coarse)').matches;if(!scatta){$('pScatta').parentNode.hidden=true;$('pScegli').parentNode.classList.add('go')}
+
+/* ==== Impostazioni: un elenco di sezioni; sullo schermo largo elenco e sezione stanno affiancati ==== */
+const largo=matchMedia('(min-width:760px)');let impQui='';
+function impVai(k){impQui=k;const v=k||(largo.matches?'aspetto':'');$('imp').dataset.vista=k;Lettura.ferma();
+  for(const x of document.querySelectorAll('#impP section'))x.hidden=x.dataset.imp!==v;for(const b of $('impN').children)b.dataset.id===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
+  $('dSync').scrollTop=0;$('impP').scrollTop=0;impRiassunto();if(v==='voce')vociMostra();if(v==='novita')novitaMostra()}
+$('imp').addEventListener('change',()=>setTimeout(impRiassunto));largo.addEventListener('change',()=>{if($('dSync').open)impVai(impQui)});
+const scritta=(id,v)=>[...$(id).querySelectorAll('input')].find(e=>e.checked)?.parentNode.textContent.trim()||v;
+function impRiassunto(){const m=(k,t)=>{$('imp-'+k).textContent=t};m('aspetto',[scritta('colore','Basilico'),scritta('stile','Rilievo'),scritta('tema','Automatico').toLowerCase()].join(', '));m('pagina',$('inizio').selectedOptions[0].textContent);
+  m('voce','Velocità '+scritta('voVel','Normale').toLowerCase());m('sync',$('state').textContent);m('novita',novitaNuove().length?'Versione '+BUILD.n+', da vedere':BUILD.n?'Versione '+BUILD.n:'Versione di prova')}
+/* voci disponibili su questo dispositivo: toccandone una si sente subito */
+function vociMostra(){const rete=LS.get('chefVoceRete')!==false;$('voRete').checked=rete;$('voAltre').hidden=!window.Voce;
+  Lettura.voci(l=>{const q=LS.get('chefVoceId')||'',c=l.some(v=>v.id===q)?q:'',f=$('voVoci');f.querySelectorAll('label').forEach(x=>x.remove());
+    f.insertAdjacentHTML('beforeend',[{id:'',nome:'La migliore'},...l].map(v=>`<label><input type="radio" name="voVoci" value="${esc(v.id)}"${v.id===c?' checked':''}>${esc(v.nome)}</label>`).join(''));f.hidden=!l.length;
+    $('voNota').textContent=!l.length?SENZA:window.Voce?(l.length<2?'Per averne altre tocca «Scarica altre voci» e scegli Italiano.':'Tocca una voce per ascoltarla.'):!rete?'Tocca una voce per ascoltarla. Con le voci via internet ne hai di più naturali.':l.some(v=>v.naturale)?'Tocca una voce per ascoltarla.':/Edg\//.test(navigator.userAgent)?'Le voci naturali di Edge compaiono quando c\'è internet.':'Tocca una voce per ascoltarla. In Microsoft Edge ci sono voci italiane più naturali: se apri lì l\'app, le trovi qui.'},rete)}
+$('voVoci').addEventListener('change',e=>{LS.set('chefVoceId',e.target.value);ACT.voProva()});$('voRete').onchange=e=>{LS.set('chefVoceRete',e.target.checked);vociMostra()};
+if(!window.Voce&&window.speechSynthesis?.addEventListener)speechSynthesis.addEventListener('voiceschanged',()=>{if($('dSync').open&&!document.querySelector('[data-imp=voce]').hidden)vociMostra()});
+/* novità: quelle non ancora viste hanno un segno sul pulsante e una riga nella pagina Oggi */
+const novitaNuove=()=>{const u=LS.get('chefNovita')??34;return NOVITA.filter(n=>n.v>u)};
+function novitaViste(){LS.set('chefNovita',NOVITA[0].v);$('sBtn').classList.remove('punto');if(tab==='oggi')render()}
+function novitaMostra(){const u=LS.get('chefNovita')??34,g=[...new Set(NOVITA.map(n=>n.d))];$('ver').textContent='Stai usando la versione '+(BUILD.n||'di prova')+'.';
+  $('nOut').innerHTML=g.map(d=>`<h4>${esc(new Date(d+'T12:00').toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'}))}</h4><ul class="nov">${NOVITA.filter(n=>n.d===d).map(n=>`<li><div class="row"><b class="grow">${esc(n.t)}</b>${n.v>u?'<span class="nuovo">Nuovo</span>':''}<span class="mut">Versione ${n.v}</span></div><p>${esc(n.x)}</p></li>`).join('')}</ul>`).join('');novitaViste();$('imp-novita').textContent=BUILD.n?'Versione '+BUILD.n:'Versione di prova'}
 
 /* moduli */
 function openItem(i,pre){edit=i||null;const v=i?{...D.items.get(i),...pre}:{name:'',qty:'',unit:'g',zone:zona||'Frigo',exp:'',min:'',...pre};
@@ -365,7 +387,7 @@ const ACT={
  pVia:()=>{const i=pId,r=D.recipes.get(i);conferma('Togliere la foto di '+r.name+'?',['La ricetta resta com\'è.'],'Sì, togli la foto',()=>{const v={...D.recipes.get(i)};delete v.foto;$('dPiatto').close();apply([['recipes',i,v]],'Foto tolta')})},
  carta:i=>cartaApri(i),stampa:()=>cartaStampa(),
  voApri:()=>voApri(),voAvanti:()=>{if(vo.n===vo.p.length-1)$('dVoce').close();else{vo.n++;voMostra()}},voIndietro:()=>{if(vo.n){vo.n--;voMostra()}},voRipeti:()=>{LS.set('chefVoce',true);voMostra()},
- voVoce:()=>{LS.set('chefVoce',LS.get('chefVoce')===false);voMostra()},voProva:()=>{$('voProvaE').textContent='';Lettura.leggi('Inforna a 180 °C per 30-35 minuti.',voVel(),()=>{$('voProvaE').textContent=SENZA})},
+ voVoce:()=>{LS.set('chefVoce',LS.get('chefVoce')===false);voMostra()},voProva:()=>{$('voProvaE').textContent='';Lettura.leggi('Rosola la cipolla con un filo d\'olio, poi unisci 1,5 kg di pomodori. Lascia cuocere a fuoco dolce per 30-35 minuti, mescolando ogni tanto.',voOpz(),()=>{$('voProvaE').textContent=SENZA})},voAltre:()=>window.Voce?.scarica(),
  rivedi:()=>{$('dSync').close();scrollTo(0,0);introVia();firma(apreNuovo.cloneNode(true))},
  allerg:(c,b)=>{coda=b.dataset.r?b.dataset.r.split(','):daContr(c,b.dataset.av?prop.av:[],b.dataset.av?prop.alt:[]).sort((a,b)=>COURSES.indexOf(portata(a))-COURSES.indexOf(portata(b))||a.name.localeCompare(b.name)).map(r=>r.id);qui=0;if(coda.length){$('dAll').showModal();allMostra()}},
  aSi:()=>{const i=coda[qui],v=D.recipes.get(i);if(v)apply([['recipes',i,{...v,all:picked('aAll'),tr:conTr('aAll'),ok:true}]]);qui++;allMostra()},aSalta:()=>{qui++;allMostra()},aPrima:()=>{qui=Math.max(0,qui-1);allMostra()},
@@ -396,7 +418,8 @@ const ACT={
  boughtM:i=>{const x=D.shop.get(i),f=arr('items').find(y=>finito(y)&&key(y.name)===key(x.name)&&(!x.qty||BASE[y.unit][0]===(BASE[x.unit]||BASE.pz)[0]));if(f)openItem(f.id,{exp:'',qty:x.qty||'',...(x.qty?{unit:x.unit,...cambioMin(f.id,x.unit)}:{})});else openItem(null,{name:x.name,qty:x.qty||'',unit:x.unit==='cl'?'ml':x.unit||'pz',...(x.unit==='cl'?{qty:x.qty*10}:{})});fromShop=i},
  delShop:i=>{const n=D.shop.get(i).name;conferma('Togliere '+n+' dalla spesa?',[],'Sì, togli',()=>{if(D.shop.has(i))apply([['shop',i,null]],'Tolto dalla lista')})},
  copy:async()=>{const t=[...shopList().map(x=>x.name+(x.q?' '+fmt(x.q,x.d):'')),...arr('shop').map(x=>x.name+(x.qty?' '+nf(x.qty)+' '+x.unit:''))].join('\n');try{await navigator.clipboard.writeText(t);toast('Lista copiata')}catch{toast('Copia non riuscita')}},
- sync:()=>{$('sRepo').value=CFG?.repo||'';$('sTok').value='';$('sTok').placeholder=CFG?'Già salvato, scrivi solo per cambiarlo':'github_pat_…';$('sErr').textContent=err;$('sOff').hidden=!CFG;$('sGo').textContent=CFG?'Salva e sincronizza':'Collega';$('ver').textContent='Versione '+(BUILD.n||'di prova');$('dSync').showModal()},
+ sync:()=>{$('sRepo').value=CFG?.repo||'';$('sTok').value='';$('sTok').placeholder=CFG?'Già salvato, scrivi solo per cambiarlo':'github_pat_…';$('sErr').textContent=err;$('sOff').hidden=!CFG;$('sGo').textContent=CFG?'Salva e sincronizza':'Collega';impVai(err&&err!=='Offline, salvato qui'?'sync':'');$('dSync').showModal()},
+ impVai:k=>{const da=impQui;impVai(k);(k?$('impH-'+k):document.querySelector(`#impN [data-id="${da}"]`))?.focus({preventScroll:true})},vediNovita:()=>{ACT.sync();impVai('novita')},novitaOk:()=>novitaViste(),
  unlink:()=>{CFG=null;err='';LS.set('chefCfg',null);$('dSync').close();status();toast('Scollegato. I dati restano su questo dispositivo')},
  demo:()=>apply(demo(),'Esempi caricati'),
  undemo:()=>{const n=c=>arr(c).filter(x=>x.demo).length;conferma('Togliere tutti gli esempi?',['Spariscono '+n('items')+' prodotti dalle scorte e '+n('recipes')+' ricette, su tutti i dispositivi.','Ciò che hai aggiunto o modificato tu resta.'],'Sì, togli gli esempi',()=>apply(COLS.flatMap(c=>arr(c).filter(x=>x.demo).map(x=>[c,x.id,null])),'Esempi tolti'))}};
@@ -457,13 +480,13 @@ $('fSync').onsubmit=async e=>{e.preventDefault();const repo=$('sRepo').value.tri
   try{await verifica(cfg);CFG=cfg;err='';LS.set('chefCfg',cfg);$('sTok').value='';$('dSync').close();sync()}catch(x){$('sErr').textContent=x instanceof Offline?'Nessuna connessione a internet.':x.message}
   $('sGo').disabled=false};
 /* tasto Indietro di Android */
-window.indietro=()=>{const d=document.querySelector('dialog[open]');if(d){d.close();return true}if(tab!=='oggi'){tab='oggi';try{localStorage.chefTab=tab}catch{}render();return true}return false};
+window.indietro=()=>{const d=document.querySelector('dialog[open]');if(d){if(d.id==='dSync'&&impQui&&!largo.matches)ACT.impVai('');else d.close();return true}if(tab!=='oggi'){tab='oggi';try{localStorage.chefTab=tab}catch{}render();return true}return false};
 /* aggiornamenti: solo nell'app Android, il PC prende da solo l'ultima versione */
 const APK=location.host==='appassets.androidplatform.net';
 async function aggiorna(){if(!APK||!BUILD.repo)return;try{const r=await fetch('https://api.github.com/repos/'+BUILD.repo+'/releases/latest');if(!r.ok)return;const n=+String((await r.json()).tag_name).slice(1);
   if(n>BUILD.n){$('updA').href='https://github.com/'+BUILD.repo+'/releases/latest/download/ChefBryApp.apk';$('upd').hidden=false}}catch{}}
 if(!APK&&'serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
-S=unisci(S,LS.get('chefDati'));CFG=LS.get('chefCfg');dirty=!!LS.get('chefDirty');carica();segnaServe(LS.get('chefServe'));{const b=LS.get('chefBozza');if(b&&b.date>=today()&&b.guests>0&&Array.isArray(b.dishes)&&Array.isArray(b.av)){prop=b;if(prop.mid&&!D.menus.has(prop.mid))delete prop.mid;campiMenu()}}status();render();Piatto.inizia().then(()=>{if(Piatto.mini.size)render()},()=>{}).then(sync);aggiorna();
+S=unisci(S,LS.get('chefDati'));CFG=LS.get('chefCfg');dirty=!!LS.get('chefDirty');carica();segnaServe(LS.get('chefServe'));{const b=LS.get('chefBozza');if(b&&b.date>=today()&&b.guests>0&&Array.isArray(b.dishes)&&Array.isArray(b.av)){prop=b;if(prop.mid&&!D.menus.has(prop.mid))delete prop.mid;campiMenu()}}$('sBtn').classList.toggle('punto',!!novitaNuove().length);status();render();Piatto.inizia().then(()=>{if(Piatto.mini.size)render()},()=>{}).then(sync);aggiorna();
 setInterval(sync,60000);setInterval(aggiorna,6*36e5);addEventListener('online',sync);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)Lettura.ferma();else{if(vo)Lettura.schermo(true);render();sync()}});
 addEventListener('storage',e=>{if(e.key==='chefDati'){S=unisci(S,LS.get('chefDati'));carica();render()}if(e.key==='chefCfg'){CFG=LS.get('chefCfg');err='';status()}});
