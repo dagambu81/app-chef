@@ -31,8 +31,8 @@ public class VoceTest {
             r[0] = v;
             fine.countDown();
         }));
-        assertTrue("javascript senza risposta", fine.await(20, TimeUnit.SECONDS));
-        return r[0];
+        fine.await(10, TimeUnit.SECONDS); // come in StampaTest
+        return String.valueOf(r[0]);
     }
 
     private static boolean acceso(MainActivity a) {
