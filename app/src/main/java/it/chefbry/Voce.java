@@ -51,7 +51,7 @@ public class Voce {
     }
 
     private void avvia() {
-        tts = new TextToSpeech(app, esito -> app.runOnUiThread(() -> {
+        tts = new TextToSpeech(app, esito -> web.post(() -> { // post: senza motore di voce la risposta arriva prima che tts sia assegnato
             if (tts == null) return;
             italiano = esito == TextToSpeech.SUCCESS && tts.setLanguage(Locale.ITALY) >= TextToSpeech.LANG_AVAILABLE;
             leggi();
