@@ -28,6 +28,7 @@ public class MainActivity extends Activity {
     private static final int FOTO = 1;
     private WebView web;
     Stampante stampante;
+    Voce voce;
     /** Richiesta di foto in corso e file dove la fotocamera la salva. */
     private ValueCallback<Uri[]> scelta;
     private Uri scatto;
@@ -73,6 +74,8 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Lettore(web), "Lettore");
         stampante = new Stampante(this, web);
         web.addJavascriptInterface(stampante, "Stampante");
+        voce = new Voce(this, web);
+        web.addJavascriptInterface(voce, "Voce");
         web.loadUrl("https://" + HOST + "/index.html");
     }
 
@@ -136,11 +139,12 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
+        voce.ferma();
         web.onPause();
         super.onPause();
     }
 
-    /** Indietro chiude prima la finestra aperta, poi torna al frigo, poi mette l'app in secondo piano. */
+    /** Indietro chiude prima la finestra aperta, poi torna a Oggi, poi mette l'app in secondo piano. */
     @Override
     public void onBackPressed() {
         web.evaluateJavascript("window.indietro ? indietro() : false", r -> {
@@ -150,6 +154,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        voce.chiudi();
         web.destroy();
         super.onDestroy();
     }

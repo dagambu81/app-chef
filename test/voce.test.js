@@ -1,0 +1,10 @@
+const a=require('assert'),L=require('../app/src/main/assets/www/voce.js'),p=L.parlato;
+a.equal(p('Cuoci a 230 °C per 16-18 minuti.'),'Cuoci a 230 gradi per 16 o 18 minuti.');
+a.equal(p('Inforna a 250-270 °C'),'Inforna da 250 a 270 gradi');
+a.equal(p('almeno 24 ore a -20 °C.'),'almeno 24 ore a meno 20 gradi.');
+a.equal(p('Unisci 40 ml di olio e 1 l di acqua'),'Unisci 40 millilitri di olio e 1 litro di acqua');
+a.equal(p('Stendi a 4-5 mm, strisce di 3 x 12-15 cm'),'Stendi da 4 a 5 millimetri, strisce di 3 per 12 o 15 centimetri');
+a.equal(p('Sale q.b. e pepe'),'Sale quanto basta e pepe');
+a.equal(p('1,5 kg di farina'),'1,5 chili di farina');
+a.deepEqual(L.passi('Resa: 1 teglia.\n1. Impasta.\n\nCuoci.\nEtichette da controllare: x'),{note:['Resa: 1 teglia.','Etichette da controllare: x'],passi:['Impasta.','Cuoci.']});
+console.log('Lettura a voce: tutto a posto');
