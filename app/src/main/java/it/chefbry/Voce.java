@@ -54,7 +54,7 @@ public class Voce {
                 return;
             }
             tts.setSpeechRate(vel);
-            leggi(testo.split("\n"), 0, voce, rete && inRete());
+            pronta(6, mio, () -> leggi(testo.split("\n"), 0, voce, rete && inRete()));
         });
     }
 
@@ -144,6 +144,13 @@ public class Voce {
             for (Runnable r : l2) if (italiano != null) r.run();
         });
         tts = conGoogle ? new TextToSpeech(app, l, GOOGLE) : new TextToSpeech(app, l);
+    }
+
+    /** Aspetta l'elenco delle voci, cosi' la prima frase ha gia' la voce scelta. */
+    private void pronta(int prove, int mio, Runnable r) {
+        if (mio != giro || tts == null) return;
+        if (prove > 1 && italiane().isEmpty()) web.postDelayed(() -> pronta(prove - 1, mio, r), 700);
+        else r.run();
     }
 
     private void leggi(String[] t, int da, String voce, boolean rete) {

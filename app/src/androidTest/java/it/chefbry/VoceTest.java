@@ -61,9 +61,11 @@ public class VoceTest {
         js("Lettura.voci(l=>{window.VOCI=l.map(v=>v.id+'='+v.nome+(v.soloRete?' (rete)':'')).join('; ')||'nessuna'})");
         String voci = "";
         for (int i = 0; i < 20 && (voci = js("window.VOCI||''")).length() < 4; i++) Thread.sleep(1000);
-        android.util.Log.i("VoceTest", "in uso=" + a.voce.inUso + " voci=" + voci);
         assertTrue("elenco delle voci senza risposta", voci.length() > 3);
         if (esito.equals("voce")) assertTrue("nessuna voce nell'elenco", !voci.contains("nessuna"));
+        for (int i = 0; i < 10 && a.voce.inUso == null; i++) Thread.sleep(500);
+        android.util.Log.i("VoceTest", "in uso=" + a.voce.inUso + " voci=" + voci);
+        if (esito.equals("voce")) assertTrue("letta con la voce predefinita: " + a.voce.inUso, a.voce.inUso != null && a.voce.inUso.contains("-x-"));
         assertTrue("schermo non tenuto acceso", acceso(a));
         js("document.querySelector('#voAvanti').click()");
         assertTrue(js("document.getElementById('voN').textContent").contains("Passaggio 1"));

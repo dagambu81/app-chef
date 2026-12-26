@@ -232,7 +232,7 @@ function showView(i,g){const r=D.recipes.get(i);if(!r)return;view={i,g};const p=
   ${avvisoDosi(r,g)}${r.steps?`<div class="steps">${esc(r.steps)}</div>`:''}<p class="mut">${esc(allTxt(r))}</p>
   <div class="row foot"><button class="go" data-a="voApri">${VOCE}Leggi a voce</button>${fq?'':`<button data-a="piatto">${FOTO}Foto del piatto</button>`}<button data-a="editRec" data-id="${esc(i)}">Modifica</button><button data-a="close">Chiudi</button></div>`;
   if(fq)fotoGrande($('vOut').querySelector('.vFoto img'),fn);
-  $('dView').setAttribute('aria-labelledby','vT');if(!$('dView').open)$('dView').showModal()}
+  $('dView').setAttribute('aria-labelledby','vT');if(!$('dView').open){$('dView').showModal();Lettura.prepara()}}
 
 /* ==== foto del piatto finito ==== */
 const FOTO='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.500a2 2 0 0 1 2-2h2.500L9 4h6l1.500 2.500H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM8.500 13a3.500 3.500 0 1 0 7 0 3.500 3.500 0 1 0-7 0"/></svg>';

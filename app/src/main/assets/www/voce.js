@@ -62,7 +62,9 @@ const Lettura=(()=>{
         l.slice(da).forEach((f,i)=>{const u=new SpeechSynthesisUtterance(f);u.voice=v;u.lang=v.lang;u.rate=vel;u.onstart=()=>{vivo=true;n=da+i};u.onerror=e=>{if(!/interrupted|canceled/.test(e.error||''))riserva()};S.speak(u)});
         if(!v.localService)setTimeout(()=>{if(!vivo)riserva()},5000)};
       dice(scelta,0)})}
+  /* il motore del tablet ci mette qualche secondo ad avviarsi: si sveglia quando si apre una ricetta */
+  const prepara=()=>{if(nativo())try{window.Voce.elenco()}catch{}};
   let sveglia=null;
   async function schermo(si){if(nativo()){window.Voce.schermo(si);return}try{if(si)sveglia=await navigator.wakeLock?.request('screen');else{const s=sveglia;sveglia=null;await s?.release()}}catch{}}
-  return{parlato,passi,pezzi,ingredienti,dose,leggi,voci,ferma,schermo}})();
+  return{parlato,passi,pezzi,ingredienti,dose,leggi,voci,prepara,ferma,schermo}})();
 if(typeof module!=='undefined')module.exports=Lettura;
